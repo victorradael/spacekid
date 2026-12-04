@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Vulnerability scan of the published image (fails on fixable critical or high)
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: victorradael/spacekid:latest
           severity-cutoff: high
@@ -50,7 +50,7 @@ jobs:
           $run -u "$(id -u):$(id -g)" -v "$PWD/project:/project" spacekid:test scan
           test -z "$($run --entrypoint find spacekid:test / -xdev -type f -perm /6000)"
       - name: Vulnerability scan (fails on fixable critical or high)
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: spacekid:test
           severity-cutoff: high
@@ -116,7 +116,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ github.run_id }}
       - run: test "$(docker run --rm --platform linux/amd64 spacekid:check --version)" = "spacekid $VERSION"
       - name: Vulnerability scan (fails on fixable critical or high)
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: spacekid:check
           severity-cutoff: high
