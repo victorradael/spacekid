@@ -1,5 +1,5 @@
 # Both stages use the same Alpine release (pinned by digest; Dependabot bumps it).
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS build
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS build
 
 RUN apk add --no-cache python3 py3-pip py3-setuptools
 
@@ -14,7 +14,7 @@ RUN if [ -n "$VERSION" ]; then \
     fi \
     && pip install --no-cache-dir --break-system-packages --no-build-isolation --prefix=/out .
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # Latest security fixes of the base; only python3 and git on top; the unused
 # parts of the standard library are removed; no setuid/setgid programs remain.
