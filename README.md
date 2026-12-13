@@ -81,35 +81,26 @@ SpaceKid is one small program (about 2.5 MB) with nothing else to install. It
 runs natively on Linux and macOS, on Intel/AMD and ARM (Apple Silicon). Three
 steps take you from nothing to a miniverse; none needs `sudo`.
 
-**1. Download and verify (once).**
+**1. Install (once).** Download the installer, then run it:
 
 ```bash
-os=$(uname -s | tr '[:upper:]' '[:lower:]')
-arch=$(uname -m); case "$arch" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; esac
-base=https://github.com/victorradael/spacekid/releases/latest/download
-curl -fLO "$base/spacekid-$os-$arch" -fLO "$base/SHA256SUMS"
-grep " spacekid-$os-$arch\$" SHA256SUMS | sha256sum -c    # macOS: replace sha256sum -c with shasum -a 256 -c
+curl -fLO https://github.com/victorradael/spacekid/releases/latest/download/install.sh
+sh install.sh
 ```
 
-The last line must print `OK`. If it does not, delete the file and do not run
-it. To also check that the file was built by this project's release pipeline
-from its public source, run `gh attestation verify "spacekid-$os-$arch" --repo victorradael/spacekid`
-(needs the [GitHub CLI](https://cli.github.com/)).
+It downloads the right file for your computer, checks it against the
+release's checksums (and installs nothing if the check fails), and puts it in
+`~/.local/bin`. If you used the old container shortcut, it finds it and asks
+before removing it; see [Coming from the container](#coming-from-the-container).
+It is a short script: open `install.sh` to read it before running it.
 
-**2. Install it for your user (once).**
+If it says `~/.local/bin` is not on your `PATH` (the macOS default), run the
+line it prints once, then open a new terminal.
 
-```bash
-mkdir -p ~/.local/bin
-install -m 755 "spacekid-$os-$arch" ~/.local/bin/spacekid
-rm "spacekid-$os-$arch" SHA256SUMS
-```
-
-If `spacekid --version` then says `command not found`, `~/.local/bin` is not
-on your `PATH` (the macOS default). Add it once, using `~/.zshrc` for zsh (the
-macOS default) or `~/.bashrc` for bash:
+**2. Check it works.**
 
 ```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+spacekid --help
 ```
 
 **3. Use it, from the directory you want to work in** — a single repository,
@@ -157,13 +148,16 @@ usage help instead.
 
 ## Install, update and uninstall
 
-| Task | How |
+| Task | Command |
 |---|---|
-| Install | The [Quick start](#quick-start) steps 1 and 2. |
-| Pin a version | In step 1, replace `releases/latest/download` with `releases/download/v1.2.3` (any tag from the [releases page](https://github.com/victorradael/spacekid/releases)). |
-| Update | Repeat steps 1 and 2: the new file replaces the old one. |
-| Check the version | `spacekid --version` |
-| Uninstall | `rm ~/.local/bin/spacekid` |
+| Install or update to the latest release | `sh install.sh` |
+| Install a specific release | `sh install.sh --version v3.0.0` (any release from v3.0.0 on, listed on the [releases page](https://github.com/victorradael/spacekid/releases)) |
+| Check the installed version | `spacekid version` |
+| Uninstall | `sh install.sh --uninstall` (or simply `rm ~/.local/bin/spacekid`) |
+| Answer yes to every question (scripts, CI) | add `--yes` |
+
+Get `install.sh` as in step 1 of the [Quick start](#quick-start).
+`SPACEKID_INSTALL_DIR=/other/folder sh install.sh` installs somewhere else.
 
 Uninstalling removes SpaceKid completely: it writes nothing else to your
 computer (no configuration, cache, history or telemetry). The miniverses you
@@ -178,28 +172,38 @@ leads outside that directory. `scan` and `sync` run that miniverse's own `scan.s
 them only in directories you trust, as you would any script in a repository
 you cloned.
 
-**Requirements.** Linux or macOS. `sync` also needs `git`.
+**Requirements.** Linux or macOS, and `curl` or `wget` to install. `sync`
+also needs `git`.
+
+**Installing by hand.** To do what `install.sh` does yourself, download
+`spacekid-<os>-<arch>` (`linux` or `darwin`, `amd64` or `arm64`) and
+`SHA256SUMS` from the [releases page](https://github.com/victorradael/spacekid/releases),
+check it with `grep " spacekid-<os>-<arch>$" SHA256SUMS | sha256sum -c` (on
+macOS, `shasum -a 256 -c`), then `install -m 755 spacekid-<os>-<arch> ~/.local/bin/spacekid`.
+To also check that the file was built by this project's release pipeline
+from its public source, run `gh attestation verify spacekid-<os>-<arch> --repo victorradael/spacekid`
+(needs the [GitHub CLI](https://cli.github.com/)).
 
 ## Commands and options
 
 ```
-spacekid [--version] [-h] init [--path PATH] [--name NAME]
+spacekid <command> [options]
 ```
 
-| Command / option | Description |
+| Command | What it does |
 |---|---|
-| `--version` | Print the installed version and exit. |
-| `-h`, `--help` | Show help. Also works after `init`. |
-| `init` | Create a miniverse. The only command. |
-| `init --path PATH` | Directory to create the miniverse in; created if missing. Default: current directory. |
-| `init --name NAME` | Name written into the guides and the marker. Default: the `name` in `pyproject.toml` if present, otherwise the directory name. |
+| `spacekid init` | Create a miniverse in the current folder. Safe to run again: it never overwrites a file. |
+| `spacekid init --path PATH` | Create it in another folder (created if missing). |
+| `spacekid init --name NAME` | Name written into the guides and the marker. Default: the `name` in `pyproject.toml` if present, otherwise the folder name. |
+| `spacekid scan` | Refresh `miniverse/catalog.md`: the projects the miniverse covers and the miniverses nested below it. |
+| `spacekid sync` | Update every repository with `git pull --ff-only` and log each branch. |
+| `spacekid sync --main` | Switch every repository to `main` first, then update. |
+| `spacekid help [command]` | Show help, for one command if you name it. Same as `--help`. |
+| `spacekid version` | Show the installed version. Same as `--version`. |
+| `spacekid` | In a terminal, pick from a menu. |
 
-Put the options after `init`. SpaceKid works on the current folder, so
-`--path` is rarely needed:
-
-```bash
-spacekid init --name "My App"
-```
+`scan` and `sync` also take `--path PATH` to work on another folder. A
+mistyped command says which commands exist and how to get help.
 
 ## The miniverse
 
@@ -296,36 +300,49 @@ skipped (already exists): miniverse/artifacts/.gitkeep
 
 **`spacekid: command not found` after installing.**
 `~/.local/bin` is not on your `PATH`, or this terminal has not reloaded your
-profile. Follow the end of step 2 of the [Quick start](#quick-start), or open
-a new terminal.
+profile. Run the line `install.sh` printed, then open a new terminal.
+
+**`spacekid` still starts Docker after installing.**
+The old container shortcut is still loaded. Open a new terminal (or run
+`unalias spacekid`). If it persists, run `sh install.sh` again and answer
+yes when it offers to remove the shortcut.
 
 **macOS: "spacekid cannot be opened because the developer cannot be verified".**
 This happens when the file was downloaded with a browser, which marks it as
-quarantined; `curl` does not. Verify the checksum as in step 1, then run
+quarantined; `install.sh` does not. Install with `install.sh`, or check the
+checksum as in [Installing by hand](#install-update-and-uninstall), then run
 `xattr -d com.apple.quarantine ~/.local/bin/spacekid`.
 
-**The checksum check fails or prints nothing.**
-The download is incomplete or `os`/`arch` do not match a published file
-(`uname -s` must be Linux or Darwin, `uname -m` x86_64, aarch64 or arm64).
-Delete the files and repeat step 1; never run a file that failed the check.
+**`checksum mismatch` from the installer.**
+The download is incomplete or was altered, and nothing was installed. Run
+`sh install.sh` again; if it keeps failing, open an issue and do not install
+by hand.
 
 **`permission denied` when SpaceKid writes.**
 You do not own the directory. SpaceKid never asks for more rights: run it in
 a directory you own. Files created by the old container shortcut without
 `-u` may belong to `root`; fix them with `sudo chown -R "$(id -u):$(id -g)" miniverse AGENTS.md`.
 
-**Migrating from the container image.**
-SpaceKid is no longer published as a container image. Install it with the
-[Quick start](#quick-start), then remove the old setup:
+## Coming from the container
 
-1. Delete the `alias spacekid='docker run ...'` line from your shell profile
-   (`~/.zshrc`, `~/.bashrc` or `~/.bash_profile`; for fish, delete
-   `~/.config/fish/functions/spacekid.fish`), and open a new terminal.
-2. Remove the image: `docker rmi $(docker images -q victorradael/spacekid)`.
+SpaceKid is no longer published as a container image, and nothing changes in
+your miniverses: the commands, their options and the files they create are
+the same. To switch, run the installer from the [Quick start](#quick-start):
 
-Your miniverses need no change: the commands and the files they create are
-the same. Older installs from the retired npm package or `pipx` are removed
-with `npm uninstall -g spacekid` or `pipx uninstall spacekid`.
+1. `sh install.sh` installs the program, then finds the old
+   `alias spacekid='docker run ...'` line (in `~/.zshrc`, `~/.bashrc`,
+   `~/.bash_profile` or `~/.profile`, or fish's `spacekid.fish`) and asks
+   before removing it. The file is backed up first as
+   `<file>.spacekid-backup`.
+2. It then offers to delete the old image (`docker rmi`).
+3. Open a new terminal, and `spacekid version` shows the new program.
+
+Said no? Nothing was changed: delete the line yourself and remove the image
+with `docker rmi $(docker images -q victorradael/spacekid)`. Until the line is
+gone, `spacekid` keeps running the container.
+
+Older installs from the retired npm package or `pipx` are removed with
+`npm uninstall -g spacekid` or `pipx uninstall spacekid`.
 
 ## Issues and contributing
 
@@ -349,6 +366,7 @@ with `npm uninstall -g spacekid` or `pipx uninstall spacekid`.
 /miniverse/sdd/specs/<name>.md     # one per feature, business-only
 /miniverse/sdd/plans/<name>.md     # one per spec, technical design + status
 /*.go                # the CLI and its tests
+/install.sh          # installer, published with every release
 /templates/          # every file init writes, embedded in the binary
 /MAINTAINING.md      # release process and maintainer setup
 ```

@@ -30,9 +30,20 @@ compromises the security of the user's computer and leaves nothing behind.
 - Every download can be verified before use: each release publishes
   checksums for every file and a signed proof that the files were built by
   the project's own release pipeline from the tagged source.
-- The commands, options, files created and printed results stay the same as
-  before (`init`, `scan`, `sync`, `--version`, `--help`, the interactive
-  menu, colors and plain-text mode).
+- The commands, options, files created and results printed by `init`,
+  `scan` and `sync` stay the same as before (`init`, `scan`, `sync`,
+  `--version`, `--help`, the interactive menu, colors and plain-text mode).
+- The commands are clear on their own: the help says in plain words what
+  each command does, shows examples, and points to how to install, update
+  and uninstall. `spacekid help [command]` and `spacekid version` work as
+  plain words next to `--help` and `--version`. A mistyped command says
+  which commands exist and how to get help.
+- The transition is smooth: one documented command installs or updates the
+  program, verifying the download before installing it, with no
+  administrator rights. It finds a leftover container shortcut that would
+  still answer to `spacekid`, and removes it only after the user agrees,
+  keeping a backup of the changed file. The same command uninstalls the
+  program. Nothing changes in existing miniverses.
 - The tool and its tests are written in a single programming language. The
   `scan.sh` and `sync.sh` scripts that `init` writes into a miniverse are
   part of the product's output, not of the tool, and stay standalone.
@@ -63,6 +74,12 @@ compromises the security of the user's computer and leaves nothing behind.
       release.
 - [x] The documentation explains install, verification, version pinning,
       uninstall, and how to move from the container.
+- [ ] One command installs or updates SpaceKid with the download verified,
+      and another one removes it.
+- [ ] A user with the old container shortcut ends up running the new
+      program after the install command, without editing files by hand.
+- [x] `spacekid --help`, `spacekid help <command>` and a mistyped command
+      tell a new user what to type next.
 
 ## Out of Scope
 

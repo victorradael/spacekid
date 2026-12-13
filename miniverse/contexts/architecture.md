@@ -10,6 +10,9 @@ Updated: 2026-12-13
   root: `main.go` (`flag`-based `init`, `scan` and `sync` commands, help,
   interactive menu), `ui.go` (colors, banner, menu), `scaffold.go` (writes the
   miniverse). Tests sit next to them (`*_test.go`), run with `go test ./...`.
+- `install.sh` (POSIX `sh`) installs, updates and uninstalls the released
+  binary and removes the old container shortcut; `install_test.go` runs it
+  against a fake local release, home and `docker`.
 - Everything written to a user's directory comes from `templates/`, embedded
   in the binary (`embed.FS`): the guides (`*_agents.md`), the initial
   `catalog.md`, and the standalone `scan.sh` and `sync.sh`. `{{APP_NAME}}` is

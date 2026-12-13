@@ -43,6 +43,21 @@ commands, same messages, same write rules.
     MAINTAINING (tests, release, security), contexts (`architecture.md`,
     `container-security.md` → `security.md`).
 11. Mark the container-era specs and plans `Superseded`.
+12. Smooth transition (owner feedback on PR #12): `install.sh` at the
+    repository root, POSIX `sh`, also uploaded to every release. It picks
+    the platform file, downloads it and `SHA256SUMS` into a temporary folder,
+    verifies the checksum (`sha256sum` or `shasum -a 256`), installs to
+    `${SPACEKID_INSTALL_DIR:-~/.local/bin}` and prints the `PATH` line when
+    that folder is missing from it. It then looks for the container shortcut
+    (`alias spacekid=...victorradael/spacekid` in `~/.zshrc`, `~/.bashrc`,
+    `~/.bash_profile`, `~/.profile`, and fish's
+    `functions/spacekid.fish`) and, after a yes on the terminal, removes it,
+    keeping `<file>.spacekid-backup`; the same for `docker rmi` of the old
+    image. `--uninstall` deletes the installed file. `--version vX.Y.Z` pins.
+13. Clear commands: rewrite `mainUsage` and the subcommand usages in plain
+    words with examples; accept `help [command]` and `version`; unknown
+    commands print a short error naming the commands and `spacekid --help`
+    instead of the whole usage.
 
 ## Key Decisions
 
@@ -50,8 +65,11 @@ commands, same messages, same write rules.
   argparse's but carries the same commands and options.
 - `scan.sh`/`sync.sh` stay shell: they are miniverse output agents run
   without SpaceKid, and the spec keeps them out of scope.
-- No `install.sh` piped to a shell: the README gives the four commands
-  (download, verify, `install`, run) so the user sees every step.
+- `install.sh` replaces the four manual commands (owner asked for a smooth
+  transition). The README shows it downloaded and run (`curl -fLO` then
+  `sh install.sh`), so it can be read first, never piped to a shell, and it
+  verifies the binary itself. It edits a shell profile only to remove the old
+  shortcut, only after a yes, and keeps a backup.
 - No Windows build: `scan`/`sync` need `sh`.
 
 ## Implementation Notes
@@ -82,4 +100,13 @@ commands, same messages, same write rules.
   convention); Python returned `256-signal`.
 - Go `flag` does not accept abbreviated options (`--vers`, `--pa`) as
   argparse did; the full names work as before.
+- Owner feedback on PR #12 ("smooth transition, clearer commands") added
+  steps 12-13. `install.sh` asks only on a terminal (piped, it never reads
+  its own source as an answer) and `--yes` answers for scripts; a profile it
+  cannot write is reported, not claimed fixed; a failed `docker rmi` does
+  not fail the install. `install_test.go` runs it against a fake release,
+  home and `docker` (never the real ones), and also passes with bash as
+  `sh` (macOS). Errors no longer dump the whole usage: one line plus the
+  `--help` to run, exit 2 as before. Releases with a binary start at
+  v3.0.0 (this `feat!`); older tags are container-only.
 - Shortcut ledger: no `shortcut:` markers added.

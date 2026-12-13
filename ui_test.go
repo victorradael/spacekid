@@ -47,7 +47,7 @@ func TestNoArgsNonInteractivePrintsHelp(t *testing.T) {
 	if code != 0 {
 		t.Errorf("exit %d", code)
 	}
-	contains(t, out, "usage: spacekid")
+	contains(t, out, "Usage:", "spacekid <command>")
 	lacks(t, out, "\033[")
 }
 
@@ -121,7 +121,7 @@ func TestHelpShowsBannerWithColor(t *testing.T) {
 	if code != 0 {
 		t.Errorf("exit %d", code)
 	}
-	contains(t, out, "\033[", "usage: spacekid")
+	contains(t, out, "\033[", "Usage:")
 }
 
 func TestHelpHasNoBannerWithoutColor(t *testing.T) {
@@ -152,7 +152,7 @@ func TestBigLogoOnlyOnTheMainCommand(t *testing.T) {
 
 func TestVersionFlagReportsTheVersion(t *testing.T) {
 	set(t, &version, "1.2.3")
-	for _, flag := range []string{"--version", "-version"} {
+	for _, flag := range []string{"--version", "-version", "version"} {
 		code, out, _ := runCLI(t, "", flag)
 		if code != 0 || out != "spacekid 1.2.3\n" {
 			t.Errorf("%s: %d %q", flag, code, out)
@@ -160,13 +160,43 @@ func TestVersionFlagReportsTheVersion(t *testing.T) {
 	}
 }
 
-func TestBadArgumentsExitTwoWithUsage(t *testing.T) {
-	for _, args := range [][]string{{"bogus"}, {"init", "--nope"}, {"scan", "extra"}} {
-		code, _, errOut := runCLI(t, "", args...)
-		if code != 2 {
-			t.Errorf("%v: exit %d", args, code)
+func TestBadArgumentsSayWhatToTypeNext(t *testing.T) {
+	cases := []struct {
+		args []string
+		want []string
+	}{
+		{[]string{"bogus"}, []string{`unknown command "bogus"`, "init, scan, sync", "spacekid --help"}},
+		{[]string{"help", "bogus"}, []string{`unknown command "bogus"`}},
+		{[]string{"init", "--nope"}, []string{"unknown option --nope", "spacekid init --help"}},
+		{[]string{"init", "--path"}, []string{"missing value for option --path"}},
+		{[]string{"scan", "extra"}, []string{`unexpected argument "extra"`, "spacekid scan --help"}},
+	}
+	for _, tc := range cases {
+		code, out, errOut := runCLI(t, "", tc.args...)
+		if code != 2 || out != "" {
+			t.Errorf("%v: exit %d, stdout %q", tc.args, code, out)
 		}
-		contains(t, errOut, "usage: spacekid", "error:")
+		contains(t, errOut, tc.want...)
+		lacks(t, errOut, "Usage:")
+	}
+}
+
+func TestHelpCommandShowsCommandHelp(t *testing.T) {
+	_, mainHelp, _ := runCLI(t, "", "help")
+	contains(t, mainHelp, "Commands:", "Examples:", "spacekid help init", "#install-update-and-uninstall")
+	for _, args := range [][]string{{"help", "help"}, {"help", "-h"}, {"help", "version"}} {
+		code, out, _ := runCLI(t, "", args...)
+		if code != 0 || !strings.Contains(out, "Usage:") {
+			t.Errorf("%v: exit %d, %q", args, code, out)
+		}
+	}
+	for cmd, option := range map[string]string{"init": "--name NAME", "scan": "--path PATH", "sync": "--main"} {
+		code, out, _ := runCLI(t, "", "help", cmd)
+		_, flagOut, _ := runCLI(t, "", cmd, "--help")
+		if code != 0 || out != flagOut {
+			t.Errorf("help %s: exit %d, differs from %s --help", cmd, code, cmd)
+		}
+		contains(t, out, "spacekid "+cmd, option)
 	}
 }
 

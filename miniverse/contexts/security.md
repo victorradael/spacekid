@@ -36,8 +36,14 @@ Updated: 2026-12-13
   `persist-credentials: false`; workflow default `contents: read`; only the
   `publish` job gets `contents: write`, `id-token: write` and
   `attestations: write`.
-- The README install never uses `sudo`, a pipe to a shell, or a browser
-  download: the user sees and runs each step, and checks the checksum first.
+- The README install is `install.sh`, downloaded and then run with `sh`
+  (never piped to a shell, never `sudo`). It refuses a download whose
+  SHA256 is not the one in the release's `SHA256SUMS`, installs only to the
+  user's `~/.local/bin`, and edits a shell profile only to remove the old
+  container shortcut, after a yes on the terminal (no terminal means no),
+  keeping a `.spacekid-backup` copy. It is in `SHA256SUMS` and attested with
+  the binaries. `SPACEKID_DOWNLOAD_URL` exists for the tests; it is the
+  user's own environment, and the checksums come from the same place.
 
 ## Checking locally
 
