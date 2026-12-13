@@ -2,17 +2,23 @@
 
 Summary: how the CLI, its templates, and the generated miniverse fit together.
 Created: 2026-10-26
-Updated: 2026-11-25
+Updated: 2026-12-13
 
 ## Shape
 
-- A small Python CLI (`src/spacekid/`): `cli.py` (argparse, `init`, `scan` and `sync`
-  command, interactive menu), `ui.py` (colors, banner, menu), `scaffold.py`
-  (writes the miniverse).
-- Everything written to a user's directory comes from `src/spacekid/templates/`:
-  the guides (`*_agents.md`), the initial `catalog.md`, and the standalone
-  `scan.sh` and `sync.sh`. `{{APP_NAME}}` is the only placeholder.
-- Distribution is container-only; Python is an internal detail.
+- A small Go CLI, standard library only, one `main` package at the repo
+  root: `main.go` (`flag`-based `init`, `scan` and `sync` commands, help,
+  interactive menu), `ui.go` (colors, banner, menu), `scaffold.go` (writes the
+  miniverse). Tests sit next to them (`*_test.go`), run with `go test ./...`.
+- `install.sh` (POSIX `sh`) installs, updates and uninstalls the released
+  binary and removes the old container shortcut; `install_test.go` runs it
+  against a fake local release, home and `docker`.
+- Everything written to a user's directory comes from `templates/`, embedded
+  in the binary (`embed.FS`): the guides (`*_agents.md`), the initial
+  `catalog.md`, and the standalone `scan.sh` and `sync.sh`. `{{APP_NAME}}` is
+  the only placeholder.
+- Distribution: static binaries on GitHub Releases (see
+  `native-cli-decision.md`); the version comes from `-X main.version`.
 
 ## Write behavior
 
@@ -41,7 +47,7 @@ the main guide makes it always on and the root `AGENTS.md` points to it.
 `.miniverse` marker, records the projects at its level (or declares a single project: direct
 subdirectories holding `.git`), lists the nested miniverses (paths, as an
 indented tree), and rewrites `catalog.md` only when content changed. Its output has no timestamps,
-so it is deterministic. Tests in `tests/test_scanner.py` run it in temp trees.
+so it is deterministic. Tests in `scanner_test.go` run it in temp trees.
 
 ## Dogfooding
 
@@ -55,21 +61,19 @@ the nested miniverse paths from it to learn every level, and for each level
 directory and its direct subdirectories that is a git repository logs the
 branch and runs `git pull --ff-only`. `--main` first checks out `main`, skipping
 repositories with uncommitted changes. Exit `1` when any repository needs
-attention. Tests: `tests/test_sync.py` (real git, bare remotes).
+attention. Tests: `sync_test.go` (real git, bare remotes).
 
 ## Scan and sync commands
 
 `spacekid scan` and `spacekid sync [--main]` (both take `--path`) are thin
-launchers in `cli.py`: they find the miniverse (`.miniverse` in the path, or in
+launchers in `main.go`: they find the miniverse (`.miniverse` in the path, or in
 `path/miniverse`) and run its own `scan.sh` / `sync.sh` with inherited stdio,
 returning the script's exit code. A missing miniverse or script prints a hint
-to run `spacekid init` and returns `1`. The image installs `git` for `sync`.
+to run `spacekid init` and returns `1`. `sync` needs `git` on the user's machine.
 
-## Container image
+## Release binaries
 
-Two-stage Alpine build (`python3` + `git` only, unused stdlib pruned, no pip in
-the final stage): ~68MB on disk, ~18MB compressed, down from 196MB / 48MB on
-`python:slim`. When adding CLI imports, check they are not in the pruned list
-in the `Dockerfile`. Alpine is pinned by digest and upgraded at build time;
-see `container-security.md` for the security rules of the image and the CI.
-Tests: `tests/test_cli_scan_sync.py`.
+`ci.yml` cross-builds linux/darwin × amd64/arm64 with `CGO_ENABLED=0
+-trimpath`, publishes them with `SHA256SUMS` and a provenance attestation;
+see `security.md` for the rules. Tests of the CLI's scan/sync launchers are
+at the end of `sync_test.go`.

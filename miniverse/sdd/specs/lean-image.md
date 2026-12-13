@@ -1,10 +1,12 @@
 # Lean Container Image
 
-Status: Implemented
+Status: Superseded
 Created: 2026-10-31
-Updated: 2026-10-31
+Updated: 2026-12-13
 
 ## Context
+
+> Superseded on 2026-12-13: the container image is retired, so its size no longer applies.
 
 SpaceKid is a small tool, yet its container image is far larger than the work
 it does. Since the image is the only way to use SpaceKid, every user pays for

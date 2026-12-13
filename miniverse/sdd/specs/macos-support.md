@@ -1,10 +1,12 @@
 # macOS Support
 
-Status: Implemented
+Status: Superseded
 Created: 2026-10-26
-Updated: 2026-10-26
+Updated: 2026-12-13
 
 ## Context
+
+> Superseded on 2026-12-13: the container image is retired; macOS is served by native programs for Intel and Apple Silicon.
 
 SpaceKid is used through its container image. Many developers work on Macs,
 and a large share of those use Apple Silicon. Today the image is published for

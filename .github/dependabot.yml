@@ -9,10 +9,3 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
-    # `fix:` makes a base-image update publish a patch release with its security fixes.
-    commit-message:
-      prefix: fix

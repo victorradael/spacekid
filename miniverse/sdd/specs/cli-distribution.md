@@ -1,10 +1,12 @@
 # CLI Distribution
 
-Status: Implemented
+Status: Superseded
 Created: 2026-10-18
-Updated: 2026-10-26
+Updated: 2026-12-13
 
 ## Context
+
+> Superseded on 2026-12-13: the container image is retired; SpaceKid is now a single native program per platform, downloaded from the release page.
 
 SpaceKid exists to serve AI tooling to anything that wants to work with
 spec-driven development, regardless of the language or stack of the project.

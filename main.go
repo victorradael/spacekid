@@ -1,0 +1,339 @@
+// Command spacekid creates and maintains a miniverse: `spacekid init`.
+package main
+
+import (
+	"bufio"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+)
+
+// version is set at release time with -ldflags "-X main.version=<version>".
+var version = "dev"
+
+var statusLabel = map[string]string{
+	"created":  "created",
+	"appended": "appended to",
+	"skipped":  "skipped (already exists)",
+}
+
+const mainUsage = `SpaceKid creates a miniverse: contexts, specs, plans and a workflow for AI agents.
+
+Usage:
+  spacekid <command> [options]
+
+Commands:
+  init      Create a miniverse in this folder. Safe to run again: never overwrites.
+  scan      Refresh miniverse/catalog.md (the projects and nested miniverses).
+  sync      Pull the latest commits into every repository (git pull --ff-only).
+  help      Show help for a command, like: spacekid help init
+  version   Show the installed version.
+
+Examples:
+  spacekid init                    create a miniverse in the current folder
+  spacekid init --path ~/my-app    create it in another folder
+  spacekid sync --main             switch every repository to main, then pull
+
+Run spacekid with no command in a terminal to pick from a menu.
+Install, update or uninstall: https://github.com/victorradael/spacekid#install-update-and-uninstall
+`
+
+type command struct {
+	usage string
+	run   func(c *cli, fs *flag.FlagSet) int
+	flags func(fs *flag.FlagSet)
+}
+
+var commands = map[string]command{
+	"init": {
+		usage: `Usage:
+  spacekid init [--path PATH] [--name NAME]
+
+Create a miniverse: the miniverse/ folder and a short AGENTS.md pointing to it.
+Existing files are never overwritten, so running it again is safe.
+
+Options:
+  --path PATH   folder to create it in (default: the current folder; created if missing)
+  --name NAME   name written into the guides (default: from pyproject.toml, else the folder name)
+  -h, --help    show this help
+
+Example:
+  spacekid init --name "My App"
+`,
+		flags: func(fs *flag.FlagSet) {
+			fs.String("path", ".", "")
+			fs.String("name", "", "")
+		},
+		run: func(c *cli, fs *flag.FlagSet) int {
+			return c.init(lookup(fs, "path"), lookup(fs, "name"), true)
+		},
+	},
+	"scan": {
+		usage: `Usage:
+  spacekid scan [--path PATH]
+
+Refresh miniverse/catalog.md: the projects this miniverse covers and the
+miniverses nested below it. Runs the miniverse's own scan.sh.
+
+Options:
+  --path PATH   project or miniverse folder (default: the current folder)
+  -h, --help    show this help
+`,
+		flags: func(fs *flag.FlagSet) { fs.String("path", ".", "") },
+		run: func(c *cli, fs *flag.FlagSet) int {
+			return c.runScript(lookup(fs, "path"), "scan.sh")
+		},
+	},
+	"sync": {
+		usage: `Usage:
+  spacekid sync [--path PATH] [--main]
+
+Update every repository the miniverse covers with git pull --ff-only and log
+each branch. Repositories with uncommitted changes are never moved. Runs the
+miniverse's own sync.sh.
+
+Options:
+  --path PATH   project or miniverse folder (default: the current folder)
+  --main        switch every repository to main before pulling
+  -h, --help    show this help
+`,
+		flags: func(fs *flag.FlagSet) {
+			fs.String("path", ".", "")
+			fs.Bool("main", false, "")
+		},
+		run: func(c *cli, fs *flag.FlagSet) int {
+			if lookup(fs, "main") == "true" {
+				return c.runScript(lookup(fs, "path"), "sync.sh", "--main")
+			}
+			return c.runScript(lookup(fs, "path"), "sync.sh")
+		},
+	},
+}
+
+func lookup(fs *flag.FlagSet, name string) string { return fs.Lookup(name).Value.String() }
+
+type cli struct {
+	stdin          *bufio.Reader
+	stdout, stderr io.Writer
+}
+
+func (c *cli) println(a ...any) { fmt.Fprintln(c.stdout, a...) }
+
+// help prints usage, with the big logo on the main command and a one-line
+// mark on subcommands, on a color terminal only.
+func (c *cli) help(label, usage string) {
+	if supportsColor() {
+		if label == "" {
+			c.println(banner(version))
+		} else {
+			c.println(mark(label))
+		}
+		c.println()
+	}
+	fmt.Fprint(c.stdout, usage)
+}
+
+func (c *cli) fail(err error) int {
+	fmt.Fprintf(c.stderr, "spacekid: %v\n", err)
+	return 1
+}
+
+func (c *cli) init(path, name string, withMark bool) int {
+	root, err := resolve(path)
+	if err != nil {
+		return c.fail(err)
+	}
+	colored := supportsColor()
+	if colored && withMark {
+		c.println(mark("init"))
+		c.println()
+	}
+	results, err := scaffold(root, name)
+	for _, r := range results {
+		rel, _ := filepath.Rel(root, r.Path)
+		rel = filepath.ToSlash(rel)
+		if colored {
+			c.println(statusLine(r.Status, rel))
+		} else {
+			fmt.Fprintf(c.stdout, "%s: %s\n", statusLabel[r.Status], rel)
+		}
+	}
+	if err != nil {
+		return c.fail(err)
+	}
+	return 0
+}
+
+func resolve(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	if real, err := filepath.EvalSymlinks(abs); err == nil {
+		return real, nil
+	}
+	return abs, nil
+}
+
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+// findMiniverse returns the miniverse folder: path itself, or path/miniverse.
+func findMiniverse(path string) string {
+	for _, candidate := range []string{path, filepath.Join(path, "miniverse")} {
+		if isFile(filepath.Join(candidate, ".miniverse")) {
+			return candidate
+		}
+	}
+	return ""
+}
+
+// runScript runs a miniverse script as-is: same output, colors and exit status.
+func (c *cli) runScript(path, script string, extra ...string) int {
+	root, err := resolve(path)
+	if err != nil {
+		return c.fail(err)
+	}
+	mv := findMiniverse(root)
+	if mv == "" || !isFile(filepath.Join(mv, script)) {
+		fmt.Fprintf(c.stderr, "spacekid: no %s found in %s: run `spacekid init` there first\n", script, root)
+		return 1
+	}
+	cmd := exec.Command("sh", append([]string{filepath.Join(mv, script)}, extra...)...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, c.stdout, c.stderr
+	err = cmd.Run()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		if status, ok := exit.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+			return 128 + int(status.Signal()) // the shell's convention
+		}
+		return exit.ExitCode()
+	}
+	if err != nil {
+		return c.fail(err)
+	}
+	return 0
+}
+
+func (c *cli) about() {
+	c.println("SpaceKid creates a miniverse: a self-contained world of contexts, artifacts,")
+	c.println("and a spec-driven workflow. The flow: context -> spec -> plan ->")
+	c.println("implementation -> close the loop. Run `spacekid --help` for the commands:")
+	c.println("init, scan (refresh the catalog) and sync (update the repositories).")
+}
+
+func (c *cli) menu() int {
+	c.println(banner(version))
+	c.println()
+	read := func(prompt string) (string, error) {
+		fmt.Fprint(c.stdout, prompt)
+		line, err := c.stdin.ReadString('\n')
+		if err != nil && line == "" {
+			return "", err
+		}
+		return line, nil
+	}
+	switch chooseFromMenu(read, func(s string) { c.println(s) }) {
+	case "quit":
+		return 0
+	case "about":
+		c.about()
+		return 0
+	case "scan":
+		return c.runScript(".", "scan.sh")
+	case "sync":
+		return c.runScript(".", "sync.sh")
+	}
+	return c.init(".", "", false)
+}
+
+func isHelp(arg string) bool { return arg == "-h" || arg == "--help" || arg == "-help" }
+
+// usageError reports a mistyped command line in one line plus where to look.
+func (c *cli) usageError(helpCmd, format string, a ...any) int {
+	fmt.Fprintf(c.stderr, "spacekid: "+format+"\n", a...)
+	fmt.Fprintf(c.stderr, "Run '%s --help' to see what you can type.\n", helpCmd)
+	return 2
+}
+
+func (c *cli) unknownCommand(name string) int {
+	return c.usageError("spacekid", "unknown command %q. Commands: init, scan, sync, help, version.", name)
+}
+
+// optionError rewords the flag package's errors; it names options with "--", as the help does.
+func optionError(err error) string {
+	msg := err.Error()
+	for from, to := range map[string]string{
+		"flag provided but not defined: ": "unknown option -",
+		"flag needs an argument: ":        "missing value for option -",
+	} {
+		if rest, ok := strings.CutPrefix(msg, from); ok {
+			return to + rest
+		}
+	}
+	return msg
+}
+
+func (c *cli) main(args []string) int {
+	if len(args) == 0 {
+		if isInteractive() {
+			return c.menu()
+		}
+		c.help("", mainUsage)
+		return 0
+	}
+	switch arg := args[0]; {
+	case isHelp(arg) || arg == "help" && (len(args) == 1 || isHelp(args[1]) || args[1] == "help"):
+		c.help("", mainUsage)
+		return 0
+	case arg == "help":
+		if cmd, ok := commands[args[1]]; ok && len(args) == 2 {
+			c.help(args[1], cmd.usage)
+			return 0
+		}
+		if len(args) > 2 {
+			return c.usageError("spacekid", "help takes one command, like: spacekid help init")
+		}
+		if args[1] == "version" {
+			c.println("Usage:\n  spacekid version\n\nShow the installed version. Same as --version.")
+			return 0
+		}
+		return c.unknownCommand(args[1])
+	case arg == "--version" || arg == "-version" || arg == "version":
+		c.println("spacekid " + version)
+		return 0
+	}
+	cmd, ok := commands[args[0]]
+	if !ok {
+		return c.unknownCommand(args[0])
+	}
+	fs := flag.NewFlagSet("spacekid "+args[0], flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	cmd.flags(fs)
+	for _, a := range args[1:] {
+		if isHelp(a) {
+			c.help(args[0], cmd.usage)
+			return 0
+		}
+	}
+	if err := fs.Parse(args[1:]); err != nil {
+		return c.usageError("spacekid "+args[0], "%s: %s", args[0], optionError(err))
+	}
+	if fs.NArg() > 0 {
+		return c.usageError("spacekid "+args[0], "%s: unexpected argument %q", args[0], fs.Arg(0))
+	}
+	return cmd.run(c, fs)
+}
+
+func main() {
+	c := &cli{stdin: bufio.NewReader(os.Stdin), stdout: os.Stdout, stderr: os.Stderr}
+	os.Exit(c.main(os.Args[1:]))
+}

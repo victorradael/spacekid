@@ -1,10 +1,12 @@
 # Container-Only Distribution
 
-Status: Implemented
+Status: Superseded
 Created: 2026-10-25
-Updated: 2026-10-26
+Updated: 2026-12-13
 
 ## Context
+
+> Superseded on 2026-12-13: the container image is retired; SpaceKid is now a single native program per platform.
 
 SpaceKid serves projects of any language and stack. Offering a way to install
 it that is tied to one language ecosystem sends the wrong message: it suggests

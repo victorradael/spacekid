@@ -3,7 +3,7 @@
 ## Project Overview
 
 SpaceKid is a minimalist spec kit for agentic development, distributed as a
-container image. Its `init` command creates a miniverse — contexts, artifacts,
+single native binary. Its `init` command creates a miniverse — contexts, artifacts,
 and the spec-driven workflow — in any directory. SpaceKid follows its own
 flow: its specs, plans, and contexts live in its own `miniverse/` folder.
 
