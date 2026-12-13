@@ -1,10 +1,12 @@
 # Image and Supply-Chain Security
 
-Status: Implemented
+Status: Superseded
 Created: 2026-11-23
-Updated: 2026-11-23
+Updated: 2026-12-13
 
 ## Context
+
+> Superseded on 2026-12-13: the container image is retired; the security of the native program is covered by the Native CLI rules.
 
 SpaceKid is used only through its container image, and that image runs inside
 users' projects with access to their files and repositories. A scan of the
@@ -74,5 +76,5 @@ release automation.
 ## Traceability
 
 - Plans: `sdd/plans/image-security.md` (added 2026-11-23)
-- Contexts: `contexts/container-security.md` (added 2026-11-23)
+- Contexts: `contexts/security.md` (added 2026-11-23, renamed 2026-12-13)
 - Artifacts: `artifacts/image-security/vulnerability-scan-2026-11-23.md` (added 2026-11-23)

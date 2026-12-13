@@ -2,7 +2,7 @@
 
 Summary: what the ponytail skill is, which upstream parts the miniverse vendors in `ponytail.md`, how this repo checks upstream for updates on every task, and how to refresh that copy.
 Created: 2026-11-25
-Updated: 2026-11-25
+Updated: 2026-12-13
 
 ## What it is
 
@@ -26,7 +26,7 @@ better test coverage.
 ## What the miniverse does with it
 
 SpaceKid vendors it: `miniverse/ponytail.md` (template
-`src/spacekid/templates/ponytail.md`) is an adapted copy of v5.3.3, commit
+`templates/ponytail.md`) is an adapted copy of v5.3.3, commit
 `ebd8654`, with the MIT notice. Nothing is installed, and the upstream plugin
 must not be installed on top (two copies drift). Adaptations: the review
 gates "done" in the flow, the audit report is an artifact, the shortcut
@@ -55,7 +55,7 @@ inside the task at hand.
 Read upstream `AGENTS.md` and `skills/ponytail*/SKILL.md` at the new tag
 (for example via `raw.githubusercontent.com`, or a throwaway shallow clone
 outside the repo) and diff them against the recorded tag. Carry real rule
-changes into the template `src/spacekid/templates/ponytail.md` and this repo's
+changes into the template `templates/ponytail.md` and this repo's
 `miniverse/ponytail.md`, keeping the adaptations above, and bump the version
 line there and the version and commit here. Never install the skill or
 plugin. Existing miniverses keep their copy (`write_or_skip`); users refresh

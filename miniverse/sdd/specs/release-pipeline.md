@@ -1,10 +1,12 @@
 # Automated Releases and Container Image Publishing
 
-Status: Implemented
+Status: Superseded
 Created: 2026-10-18
-Updated: 2026-10-26
+Updated: 2026-12-13
 
 ## Context
+
+> Superseded on 2026-12-13: releases now publish native programs, checksums and build provenance instead of a container image; versioning and release rules are unchanged.
 
 SpaceKid is a command-line tool that most people run from a container image.
 Today, releasing means a maintainer manually choosing a version number,
