@@ -45,8 +45,9 @@ flowchart LR
    lasting decision it took (superseding the ADRs it replaces), record its
    shortcuts there, and bring affected contexts up to date.
 
-**What is versioned are the ADRs.** Specs and plans guide the work while it
-happens and are kept out of git by the miniverse's `.gitignore`. What must
+**What is versioned are the ADRs.** Contexts, artifacts, specs, plans and
+teams are local: they live in `miniverse/.local/`, which the miniverse's
+`.gitignore` keeps out of git. What must
 outlive the work goes in `miniverse/adrs/`: short, numbered Architecture
 Decision Records, one decision each (Context, Decision, Consequences),
 never rewritten once accepted, only superseded by a newer one.
@@ -55,10 +56,10 @@ never rewritten once accepted, only superseded by a newer one.
 Around the loop:
 
 - **Knowledge is a context, a decision is an ADR, anything else is an
-  artifact.** Findings and explanations are saved in `contexts/` (each with a
+  artifact.** Findings and explanations are saved in `.local/contexts/` (each with a
   one-line summary, a creation date and a last-updated date, so an agent can
   judge relevance without opening it). Decisions and their reasons are ADRs in
-  `adrs/`. Diagrams, exports, reports and drafts go in `artifacts/`.
+  `adrs/`. Diagrams, exports, reports and drafts go in `.local/artifacts/`.
 - **Miniverses nest, to any depth.** A miniverse can sit inside a directory
   covered by a higher-level one, which can sit inside another, and so on.
   `scripts/scan.sh` finds them by their `.miniverse` marker (not by folder name) and
@@ -121,14 +122,12 @@ created: miniverse/scripts/scan.sh
 created: miniverse/scripts/sync.sh
 created: miniverse/catalog.md
 created: miniverse/ponytail.md
-created: miniverse/contexts/AGENTS.md
-created: miniverse/artifacts/AGENTS.md
 created: miniverse/adrs/AGENTS.md
-created: miniverse/sdd/specs/AGENTS.md
-created: miniverse/sdd/plans/AGENTS.md
-created: miniverse/sdd/teams/AGENTS.md
-created: miniverse/contexts/.gitkeep
-created: miniverse/artifacts/.gitkeep
+created: miniverse/.local/contexts/AGENTS.md
+created: miniverse/.local/artifacts/AGENTS.md
+created: miniverse/.local/specs/AGENTS.md
+created: miniverse/.local/plans/AGENTS.md
+created: miniverse/.local/teams/AGENTS.md
 ```
 
 Afterwards, from the same directory (or with `--path <dir>`):
@@ -225,7 +224,7 @@ workspace/
 └── miniverse/
     ├── AGENTS.md          # the flow, folder map, placement rule, rules
     ├── .miniverse         # marker: what makes this folder a miniverse
-    ├── .gitignore         # keeps the draft specs and plans out of git
+    ├── .gitignore         # keeps .local/ out of git
     ├── scripts/
     │   ├── scan.sh        # standalone script that writes catalog.md
     │   └── sync.sh        # standalone script: log the branch and git pull every repo
@@ -233,23 +232,21 @@ workspace/
     ├── ponytail.md        # how every agent works, always (adapted from ponytail)
     ├── adrs/              # one ADR per decision: what is versioned
     │   └── AGENTS.md      # how to write an ADR
-    ├── contexts/          # knowledge produced while working
-    │   └── AGENTS.md      # how to write a context
-    ├── artifacts/         # every other generated file
-    │   └── AGENTS.md      # how to organize artifacts
-    └── sdd/
-        ├── specs/AGENTS.md    # how to write a spec (drafts, not committed)
-        ├── plans/AGENTS.md    # how to write an implementation plan (drafts, not committed)
-        └── teams/AGENTS.md    # how to form and run a team of agents
+    └── .local/            # local working files: never committed
+        ├── contexts/AGENTS.md   # how to write a context (knowledge)
+        ├── artifacts/AGENTS.md  # how to organize artifacts (every other file)
+        ├── specs/AGENTS.md      # how to write a spec
+        ├── plans/AGENTS.md      # how to write an implementation plan
+        └── teams/AGENTS.md      # how to form and run a team of agents
 ```
 
 - Every folder that holds a kind of document has its own `AGENTS.md` with the
   structure and patterns its files follow. Agents read it before creating or
   editing anything there.
-- `sdd/teams/AGENTS.md` guides work split across several AI agents: when a
+- `.local/teams/AGENTS.md` guides work split across several AI agents: when a
   team is worth it, one responsibility per role, which model tier each role
   runs on, how work is handed over, and how each role applies `ponytail.md`.
-  Each team is saved as a folder, `sdd/teams/<team>/`: a `TEAM.md` and one
+  Each team is saved as a folder, `.local/teams/<team>/`: a `TEAM.md` and one
   `agents/<member>/AGENTS.md` per member, the layout Paperclip uses for teams.
   SpaceKid ships no agents and never creates or installs them: the guide
   directs your AI tool, which builds the team folder and creates the agents.
@@ -271,7 +268,9 @@ workspace/
   never moved, a diverged branch is never merged, and one failing repository
   does not stop the others (the script exits `1` and says which ones need
   attention). It never asks for input.
-- The `.gitkeep` files keep the empty folders in version control.
+- A fresh clone has no `.local/`: run `spacekid init` to recreate its folder
+  guides. Moving an older miniverse's `contexts/`, `artifacts/` and `sdd/`
+  into `.local/` is manual.
 - Migration from the retired `project` and `brain` modes is manual. Specs and
   plans are no longer committed: record the decisions that still matter as
   ADRs in `miniverse/adrs/`.
@@ -284,8 +283,8 @@ of three outcomes:
 | Message | When | What happened |
 |---|---|---|
 | `created: <file>` | the file did not exist | written from the template |
-| `appended to: <file>` | one of the six folder guides (`contexts`, `artifacts`, `adrs`, `sdd/specs`, `sdd/plans`, `sdd/teams`) or `miniverse/.gitignore` exists but does not contain the SpaceKid rules | the standard rules were added to the end; your content is kept |
-| `skipped (already exists): <file>` | the file exists and needs nothing: `AGENTS.md`, `miniverse/AGENTS.md`, `.miniverse`, the scripts, `catalog.md`, `ponytail.md`, the `.gitkeep` files, or a folder guide that already contains the SpaceKid rules | left untouched |
+| `appended to: <file>` | one of the six folder guides (`adrs`, `.local/contexts`, `.local/artifacts`, `.local/specs`, `.local/plans`, `.local/teams`) or `miniverse/.gitignore` exists but does not contain the SpaceKid rules | the standard rules were added to the end; your content is kept |
+| `skipped (already exists): <file>` | the file exists and needs nothing: `AGENTS.md`, `miniverse/AGENTS.md`, `.miniverse`, the scripts, `catalog.md`, `ponytail.md`, or a folder guide that already contains the SpaceKid rules | left untouched |
 
 Running `init` again is safe: a directory that already has a miniverse is left
 exactly as it is, even if you edited the files around the rules.
@@ -300,14 +299,12 @@ skipped (already exists): miniverse/scripts/scan.sh
 skipped (already exists): miniverse/scripts/sync.sh
 skipped (already exists): miniverse/catalog.md
 skipped (already exists): miniverse/ponytail.md
-skipped (already exists): miniverse/contexts/AGENTS.md
-skipped (already exists): miniverse/artifacts/AGENTS.md
 skipped (already exists): miniverse/adrs/AGENTS.md
-skipped (already exists): miniverse/sdd/specs/AGENTS.md
-skipped (already exists): miniverse/sdd/plans/AGENTS.md
-skipped (already exists): miniverse/sdd/teams/AGENTS.md
-skipped (already exists): miniverse/contexts/.gitkeep
-skipped (already exists): miniverse/artifacts/.gitkeep
+skipped (already exists): miniverse/.local/contexts/AGENTS.md
+skipped (already exists): miniverse/.local/artifacts/AGENTS.md
+skipped (already exists): miniverse/.local/specs/AGENTS.md
+skipped (already exists): miniverse/.local/plans/AGENTS.md
+skipped (already exists): miniverse/.local/teams/AGENTS.md
 ```
 
 ## Troubleshooting
@@ -377,7 +374,6 @@ Older installs from the retired npm package or `pipx` are removed with
 ```
 /AGENTS.md                         # short pointer to the miniverse
 /miniverse/AGENTS.md               # the flow, folder map and rules
-/miniverse/contexts/               # SpaceKid's own knowledge
 /miniverse/adrs/NNNN-<title>.md    # SpaceKid's decisions, one per ADR
 /*.go                # the CLI and its tests
 /scripts/install.sh  # installer, published with every release

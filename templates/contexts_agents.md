@@ -7,6 +7,8 @@ artifact.
 
 ## Rules
 
+- **Local.** Contexts live in `.local/` and are never committed. Knowledge
+  that other machines and agents must respect becomes an ADR.
 - **One topic per file.** Split a file that covers two topics.
 - **Naming.** Kebab-case, `<topic>.md` (for example `payment-flow.md`).
 - **Header.** Every context starts with the lines below, in this order. The
@@ -14,7 +16,7 @@ artifact.
 - **Concise.** Say what a reader must know; cut the rest. Sections are free.
 - **Stay current.** Change `Updated` on every edit. Correct or delete a
   context that is no longer true.
-- **Knowledge only.** Diagrams, exports, reports, and drafts go in `artifacts/`.
+- **Knowledge only.** Diagrams, exports, reports, and drafts go in `.local/artifacts/`.
 - **English only.**
 
 ## Structure

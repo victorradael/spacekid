@@ -63,3 +63,25 @@ workflow, which GitHub notifies maintainers about; a release that failed in
   attested (`gh attestation verify <file> --repo victorradael/spacekid`).
 - Actions are pinned by commit SHA; checkouts do not persist credentials;
   the workflow defaults to `contents: read`.
+
+## Ponytail
+
+`miniverse/ponytail.md` (template `templates/ponytail.md`) is an adapted copy
+of [ponytail](https://github.com/DietrichGebert/ponytail) (MIT); its version
+line says which release. Nothing is installed, and the upstream plugin must
+not be installed on top (two copies drift).
+
+Every task in this repository starts by checking upstream for a newer
+release. The check is manual and only reads the remote:
+
+```sh
+git ls-remote --tags --refs https://github.com/DietrichGebert/ponytail
+```
+
+Compare the highest `vX.Y.Z` tag with the version in `ponytail.md`. If newer,
+tell the user and refresh the copy as its own change (its own branch and PR),
+never inside the task at hand: read upstream `AGENTS.md` and
+`skills/ponytail*/SKILL.md` at the new tag, diff them against the recorded
+tag, carry real rule changes into both copies keeping the miniverse
+adaptations, and bump the version line. Existing miniverses keep their copy;
+users refresh it by hand.

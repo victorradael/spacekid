@@ -2,8 +2,9 @@
 
 An ADR (Architecture Decision Record) records **one decision** the work took:
 what forced it, what was decided, and what follows from it. ADRs are the
-record of the work that is versioned in git. Specs and plans are working
-drafts that are never committed; whatever must outlive them goes in an ADR.
+record of the work that is versioned in git. Contexts, artifacts, specs,
+plans and teams live in `.local/` and are never committed; whatever must
+outlive them goes in an ADR.
 
 ## When to write one
 
@@ -31,8 +32,9 @@ decision before building it.
   changes, write a new ADR and set the old one's status to
   `Superseded by NNNN`; that status line is the only edit an accepted ADR
   takes, besides fixing a typo.
-- **Links.** May point to contexts, artifacts and other ADRs, by path from the
-  miniverse root; never to specs or plans, which are not versioned.
+- **Links.** May point to other ADRs, by path from the miniverse root; never
+  to anything in `.local/` (contexts, artifacts, specs, plans, teams), which
+  is not versioned.
 - **Levels.** An ADR that conflicts with an ADR of a higher-level miniverse
   yields to it, unless that one is deliberately superseded.
 - **English only.**

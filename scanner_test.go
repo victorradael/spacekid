@@ -133,11 +133,11 @@ func TestCatalogHoldsOnlyPathsNeverContextsSpecsOrAncestors(t *testing.T) {
 	root := t.TempDir()
 	top := miniverse(t, root, "top", "")
 	api := miniverse(t, filepath.Join(root, "api"), "api", "")
-	write(t, filepath.Join(api, "contexts", "auth.md"),
+	write(t, filepath.Join(api, ".local", "contexts", "auth.md"),
 		"# Auth\n\nSummary: how tokens work\nCreated: 2026-01-01\nUpdated: 2026-02-02\n")
-	write(t, filepath.Join(api, "sdd", "specs", "login.md"),
+	write(t, filepath.Join(api, ".local", "specs", "login.md"),
 		"# Login\n\nStatus: Approved\nCreated: 2026-03-03\nUpdated: 2026-04-04\n")
-	write(t, filepath.Join(top, "contexts", "own.md"),
+	write(t, filepath.Join(top, ".local", "contexts", "own.md"),
 		"# Own\n\nSummary: top knowledge\nCreated: 2026-01-01\nUpdated: 2026-02-02\n")
 
 	catalog := scan(t, top)

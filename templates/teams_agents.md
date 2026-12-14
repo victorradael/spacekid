@@ -84,7 +84,7 @@ per member. The lead creates each member in the agent tool from its file;
 the folder is the source of truth, and the tool's copy follows it.
 
 ```text
-sdd/teams/<team>/
+.local/teams/<team>/
 ├── TEAM.md              # the team: purpose, manager, members, handoffs, plans
 └── agents/
     └── <member>/
@@ -93,8 +93,8 @@ sdd/teams/<team>/
 
 Names are kebab-case. The lead writes the folder before the team starts and
 keeps it current, refreshing `updated` on every edit. `TEAM.md` lists the
-plans the team is executing; plans are never committed, so an entry leaves
-the list when its loop closes.
+plans the team is executing. The team folder, like the plans, is local
+(`.local/` is never committed); an entry leaves the list when its loop closes.
 
 `TEAM.md`:
 
@@ -110,7 +110,7 @@ status: active
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 plans:
-  - sdd/plans/<name>.md
+  - .local/plans/<name>.md
 ---
 
 # <Team Name>

@@ -141,14 +141,12 @@ func scaffold(dir, appName string) ([]FileResult, error) {
 		{rel: "miniverse/scripts/sync.sh", content: loadTemplate("sync.sh"), perm: 0o755},
 		{rel: "miniverse/catalog.md", content: render("miniverse_catalog.md")},
 		{rel: "miniverse/ponytail.md", content: loadTemplate("ponytail.md")},
-		{rel: "miniverse/contexts/AGENTS.md", content: loadTemplate("contexts_agents.md"), appendable: true},
-		{rel: "miniverse/artifacts/AGENTS.md", content: loadTemplate("artifacts_agents.md"), appendable: true},
 		{rel: "miniverse/adrs/AGENTS.md", content: loadTemplate("adrs_agents.md"), appendable: true},
-		{rel: "miniverse/sdd/specs/AGENTS.md", content: loadTemplate("specs_agents.md"), appendable: true},
-		{rel: "miniverse/sdd/plans/AGENTS.md", content: loadTemplate("plans_agents.md"), appendable: true},
-		{rel: "miniverse/sdd/teams/AGENTS.md", content: loadTemplate("teams_agents.md"), appendable: true},
-		{rel: "miniverse/contexts/.gitkeep"},
-		{rel: "miniverse/artifacts/.gitkeep"},
+		{rel: "miniverse/.local/contexts/AGENTS.md", content: loadTemplate("contexts_agents.md"), appendable: true},
+		{rel: "miniverse/.local/artifacts/AGENTS.md", content: loadTemplate("artifacts_agents.md"), appendable: true},
+		{rel: "miniverse/.local/specs/AGENTS.md", content: loadTemplate("specs_agents.md"), appendable: true},
+		{rel: "miniverse/.local/plans/AGENTS.md", content: loadTemplate("plans_agents.md"), appendable: true},
+		{rel: "miniverse/.local/teams/AGENTS.md", content: loadTemplate("teams_agents.md"), appendable: true},
 	}
 	results := make([]FileResult, 0, len(files))
 	for _, f := range files {

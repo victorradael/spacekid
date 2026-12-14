@@ -13,7 +13,7 @@ product while the work is in progress.
   any other file. Do not reference other specs, plans, code files, or paths.
 - **No implementation detail.** No code, no technology choices, no
   architecture, no data models. That belongs exclusively in the matching
-  `sdd/plans/<name>.md`.
+  `.local/plans/<name>.md`.
 - **Concise and clear.** Say only what's needed to preserve the core idea.
   Prefer short sentences and bullet lists over long prose. Cut anything that
   doesn't change what gets built or how it's accepted.
@@ -48,7 +48,7 @@ ambiguity).
 
 ## What happens next
 
-The implementation plan for this spec is written in `sdd/plans/<name>.md`
-(same `<name>`), following `sdd/plans/AGENTS.md`. If real-world constraints
+The implementation plan for this spec is written in `.local/plans/<name>.md`
+(same `<name>`), following `.local/plans/AGENTS.md`. If real-world constraints
 force an acceptance criterion to change during implementation, update the
 spec, and record the change in the work's ADR if it is a decision.

@@ -40,7 +40,7 @@ Take the first option that fully works:
    asked for, and name them in one line. A vague request gets the smallest
    version that does the core job.
 2. Already in this codebase (a helper, component, service, pattern)? Use it
-   the way the surrounding code does. Check `contexts/` first: it may already
+   the way the surrounding code does. Check `.local/contexts/` first: it may already
    say where it is.
 3. Standard library or a platform feature? Use it, unless the project has
    its own. A house component beats a native widget.

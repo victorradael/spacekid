@@ -3,7 +3,7 @@
 A plan translates a spec into a **technical design**: how it will be built,
 with the highest quality and best software engineering practices.
 
-Follow the same writing discipline as `sdd/specs/AGENTS.md` — concise, clear,
+Follow the same writing discipline as `.local/specs/AGENTS.md` — concise, clear,
 no fluff — applied here to engineering rather than business content.
 
 ## Guiding principles
@@ -20,10 +20,10 @@ no fluff — applied here to engineering rather than business content.
 
 - **Working draft.** Like its spec, a plan is never committed. Its lasting
   decisions become ADRs in `adrs/` when the loop closes.
-- **One plan per spec**, named identically: `sdd/plans/<name>.md` implements
-  `sdd/specs/<name>.md`.
+- **One plan per spec**, named identically: `.local/plans/<name>.md` implements
+  `.local/specs/<name>.md`.
 - **This file references its spec** — it opens by linking to
-  `sdd/specs/<name>.md`.
+  `.local/specs/<name>.md`.
 - **Respect the ADRs.** Read the accepted ADRs the work touches, in this
   miniverse and the ones above it. A plan that changes one of their decisions
   says so in Key Decisions; the work then supersedes that ADR.
@@ -34,7 +34,7 @@ no fluff — applied here to engineering rather than business content.
 ```markdown
 # <Feature Name> — Implementation Plan
 
-Implements: `sdd/specs/<name>.md`
+Implements: `.local/specs/<name>.md`
 Status: Draft | Approved | In Progress | Done
 
 ## Approach

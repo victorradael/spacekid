@@ -10,12 +10,12 @@ import (
 )
 
 var guides = []string{
-	"contexts/AGENTS.md",
-	"artifacts/AGENTS.md",
 	"adrs/AGENTS.md",
-	"sdd/specs/AGENTS.md",
-	"sdd/plans/AGENTS.md",
-	"sdd/teams/AGENTS.md",
+	".local/contexts/AGENTS.md",
+	".local/artifacts/AGENTS.md",
+	".local/specs/AGENTS.md",
+	".local/plans/AGENTS.md",
+	".local/teams/AGENTS.md",
 }
 
 // snapshot maps every file under root (relative, slash-separated) to its content.
@@ -55,7 +55,7 @@ func TestFreshDirectoryCreatesFullMiniverse(t *testing.T) {
 	mv := filepath.Join(root, "miniverse")
 	paths := []string{filepath.Join(root, "AGENTS.md")}
 	for _, p := range append([]string{"AGENTS.md", ".miniverse", ".gitignore", "scripts/scan.sh", "scripts/sync.sh", "catalog.md",
-		"ponytail.md", "contexts/.gitkeep", "artifacts/.gitkeep"}, guides...) {
+		"ponytail.md"}, guides...) {
 		paths = append(paths, filepath.Join(mv, p))
 	}
 	for _, p := range paths {
@@ -168,7 +168,7 @@ func TestScannerAndMarkerAreNeverOverwritten(t *testing.T) {
 func TestLinksAreNeverWrittenThrough(t *testing.T) {
 	tmp := t.TempDir()
 	project := filepath.Join(tmp, "project")
-	contexts := mkdir(t, filepath.Join(project, "miniverse", "contexts"))
+	contexts := mkdir(t, filepath.Join(project, "miniverse", ".local", "contexts"))
 	outside := filepath.Join(tmp, "outside.txt")
 	write(t, outside, "secret\n")
 	if err := os.Symlink(filepath.Join(tmp, "missing.txt"), filepath.Join(project, "AGENTS.md")); err != nil {
@@ -180,7 +180,7 @@ func TestLinksAreNeverWrittenThrough(t *testing.T) {
 
 	got := statuses(mustScaffold(t, project, ""), project)
 
-	if got["AGENTS.md"] != "skipped" || got["miniverse/contexts/AGENTS.md"] != "skipped" {
+	if got["AGENTS.md"] != "skipped" || got["miniverse/.local/contexts/AGENTS.md"] != "skipped" {
 		t.Errorf("statuses: %v", got)
 	}
 	if exists(filepath.Join(tmp, "missing.txt")) {
@@ -220,7 +220,7 @@ func TestSecondRunChangesNothing(t *testing.T) {
 func TestUserEditsAroundTheRulesDoNotTriggerAnotherAppend(t *testing.T) {
 	root := t.TempDir()
 	mustScaffold(t, root, "")
-	path := filepath.Join(root, "miniverse", "sdd", "specs", "AGENTS.md")
+	path := filepath.Join(root, "miniverse", ".local", "specs", "AGENTS.md")
 	edited := "# Mine\n\n" + read(t, path) + "\nextra notes\n"
 	write(t, path, edited)
 
@@ -252,9 +252,9 @@ func TestMiniverseGuidePutsTheFlowFirstAndStatesItsRules(t *testing.T) {
 	}
 	contains(t, text, "Context (mandatory first step)", "saved as a context", "is an artifact",
 		"./scripts/scan.sh", "catalog.md", "before starting any spec and before starting any plan",
-		"never search the file tree", "reuse its `contexts/`", "./scripts/sync.sh", "limitations", "decisions",
+		"never search the file tree", "reuse its `.local/contexts/`", "./scripts/sync.sh", "limitations", "decisions",
 		"higher-level ADR prevails", "the higher the level, the higher the precedence",
-		"is an ADR in `adrs/`", "Never commit a spec or a plan", "read that folder's")
+		"is an ADR in `adrs/`", "Never commit anything in `.local/`", "read that folder's")
 	contains(t, strings.ToLower(text), "never read the current state of the projects")
 	contains(t, text, guides...)
 	lacks(t, text, "{{APP_NAME}}")
@@ -266,52 +266,51 @@ func TestADRRulesKeepEachDecisionShortNumberedAndImmutable(t *testing.T) {
 	contains(t, read(t, filepath.Join(root, "miniverse", "adrs", "AGENTS.md")),
 		"One decision per ADR", "Simple and direct", "`NNNN-<kebab-title>.md`", "never reused",
 		"Immutable once accepted", "Superseded by NNNN", "Status: Proposed | Accepted | Superseded by NNNN",
-		"Date: YYYY-MM-DD", "## Context", "## Decision", "## Consequences", "never to specs or plans")
+		"Date: YYYY-MM-DD", "## Context", "## Decision", "## Consequences", "never\n  to anything in `.local/`")
 }
 
 func TestSpecsAndPlansAreDraftsAndNothingIsTraced(t *testing.T) {
 	root := t.TempDir()
 	mustScaffold(t, root, "")
-	for _, g := range []string{"sdd/specs", "sdd/plans"} {
+	for _, g := range []string{".local/specs", ".local/plans"} {
 		contains(t, read(t, filepath.Join(root, "miniverse", g, "AGENTS.md")), "Working draft", "never committed", "ADR")
 	}
-	for _, g := range []string{"sdd/specs", "sdd/plans", "contexts", "artifacts"} {
+	for _, g := range []string{".local/specs", ".local/plans", ".local/contexts", ".local/artifacts"} {
 		lacks(t, read(t, filepath.Join(root, "miniverse", g, "AGENTS.md")), "Traceability")
 	}
 }
 
-func TestGitKeepsADRsAndGuidesButNotSpecsOrPlans(t *testing.T) {
+func TestGitKeepsADRsAndScaffoldButNothingLocal(t *testing.T) {
 	root := t.TempDir()
 	mustScaffold(t, root, "")
 	mv := filepath.Join(root, "miniverse")
-	write(t, filepath.Join(mv, "sdd", "specs", "login.md"), "draft\n")
-	write(t, filepath.Join(mv, "sdd", "plans", "login.md"), "draft\n")
+	write(t, filepath.Join(mv, ".local", "specs", "login.md"), "draft\n")
 	write(t, filepath.Join(mv, "adrs", "0001-use-tokens.md"), "adr\n")
 	git(t, root, "init", "-q")
 
 	untracked := git(t, root, "ls-files", "--others", "--exclude-standard")
 
 	contains(t, untracked, "miniverse/adrs/0001-use-tokens.md", "miniverse/adrs/AGENTS.md",
-		"miniverse/sdd/specs/AGENTS.md", "miniverse/sdd/plans/AGENTS.md", "miniverse/.gitignore")
-	lacks(t, untracked, "specs/login.md", "plans/login.md")
+		"miniverse/AGENTS.md", "miniverse/ponytail.md", "miniverse/scripts/scan.sh", "miniverse/.gitignore")
+	lacks(t, untracked, ".local")
 }
 
 func TestContextRulesRequireSummaryAndDates(t *testing.T) {
 	root := t.TempDir()
 	mustScaffold(t, root, "")
-	contains(t, read(t, filepath.Join(root, "miniverse", "contexts", "AGENTS.md")),
+	contains(t, read(t, filepath.Join(root, "miniverse", ".local", "contexts", "AGENTS.md")),
 		"Summary:", "Created:", "Updated:", "one line")
 }
 
 func TestTeamGuideOrientsTeamsWithoutCreatingAgents(t *testing.T) {
 	root := t.TempDir()
 	mustScaffold(t, root, "")
-	contains(t, read(t, filepath.Join(root, "miniverse", "sdd", "teams", "AGENTS.md")),
+	contains(t, read(t, filepath.Join(root, "miniverse", ".local", "teams", "AGENTS.md")),
 		"never creates agents", "ships no agents or ready-made\nteams",
 		"Lead", "Implementer", "Reviewer", "Scout",
 		"Strongest reasoning", "Balanced", "Fast and cheap", "exact model",
 		"Blocked members stop and escalate", "Every member follows `ponytail.md`", "nothing\nis installed",
-		"review in `ponytail.md`", "sdd/teams/<team>/", "TEAM.md", "agents/<member>/AGENTS.md",
+		"review in `ponytail.md`", ".local/teams/<team>/", "TEAM.md", "agents/<member>/AGENTS.md",
 		"manager:", "includes:", "reportsTo:", "model:", "ponytail:")
 }
 

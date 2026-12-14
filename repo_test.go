@@ -11,16 +11,10 @@ import (
 	"testing"
 )
 
-func TestNoSpecsOrPlansAreCommitted(t *testing.T) {
-	for _, dir := range []string{"specs", "plans"} {
-		if exists(dir) {
-			t.Errorf("%s/ exists at the root", dir)
-		}
-	}
-	for _, f := range strings.Fields(git(t, ".", "ls-files", "miniverse/sdd/specs", "miniverse/sdd/plans")) {
-		if filepath.Base(f) != "AGENTS.md" {
-			t.Errorf("committed draft: %s", f)
-		}
+func TestNothingLocalIsCommitted(t *testing.T) {
+	for _, f := range strings.Fields(git(t, ".", "ls-files", "miniverse/.local", "miniverse/contexts",
+		"miniverse/artifacts", "miniverse/sdd", "miniverse/teams")) {
+		t.Errorf("committed local file: %s", f)
 	}
 }
 
