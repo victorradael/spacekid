@@ -2,7 +2,7 @@
 
 Summary: what the ponytail skill is, which upstream parts the miniverse vendors in `ponytail.md`, how this repo checks upstream for updates on every task, and how to refresh that copy.
 Created: 2026-11-25
-Updated: 2026-12-13
+Updated: 2026-12-14
 
 ## What it is
 
@@ -30,7 +30,7 @@ SpaceKid vendors it: `miniverse/ponytail.md` (template
 `ebd8654`, with the MIT notice. Nothing is installed, and the upstream plugin
 must not be installed on top (two copies drift). Adaptations: the review
 gates "done" in the flow, the audit report is an artifact, the shortcut
-ledger goes to the plan's Implementation Notes, the closing reply is the
+ledger goes to the Consequences of the work's ADR, the closing reply is the
 handoff's skipped/risk part, the lead uses `ultra` for spec and plan. Gain,
 help, install steps and slash commands are dropped.
 

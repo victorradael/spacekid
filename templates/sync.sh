@@ -19,13 +19,13 @@ case ${1:-} in
   "") ;;
   --main) main_only=1 ;;
   *)
-    echo "usage: ./sync.sh [--main]" >&2
+    echo "usage: ./scripts/sync.sh [--main]" >&2
     echo "  --main  move every repository to the main branch before updating" >&2
     exit 2
     ;;
 esac
 
-self=$(cd "$(dirname "$0")" && pwd -P)
+self=$(cd "$(dirname "$0")/.." && pwd -P)
 root=$(dirname "$self")
 work="$self/.sync.$$"
 trap 'rm -f "$work".*' EXIT
@@ -98,7 +98,7 @@ banner "repository sync"
 # Refresh the catalog, then use it to learn which directories hold the levels
 # of this miniverse: the directory above it, plus the one above every nested
 # miniverse the catalog lists, at any depth.
-[ -x "$self/scan.sh" ] && "$self/scan.sh" >/dev/null 2>&1 || true
+[ -x "$self/scripts/scan.sh" ] && "$self/scripts/scan.sh" >/dev/null 2>&1 || true
 {
   printf '%s\n' "$root"
   sed -n '/^## Nested miniverses/,$ s/^ *- `\(\.\.\/[^`]*\)`.*/\1/p' "$self/catalog.md" 2>/dev/null |

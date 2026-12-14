@@ -1,0 +1,5 @@
+# Specs and plans are working drafts: only ADRs are versioned (see adrs/AGENTS.md).
+sdd/specs/*
+!sdd/specs/AGENTS.md
+sdd/plans/*
+!sdd/plans/AGENTS.md

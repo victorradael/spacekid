@@ -2,7 +2,7 @@
 
 Summary: where SpaceKid's security exposure is, the rules the binary and the CI follow, and how to check them.
 Created: 2026-11-23
-Updated: 2026-12-13
+Updated: 2026-12-14
 
 ## Where the risk is
 
@@ -12,8 +12,8 @@ Updated: 2026-12-13
 - A published binary never changes, so it goes stale; only a new release
   delivers a standard library fix.
 - The binary runs as the user with no sandbox (the container's containment
-  is gone). `scan` and `sync` execute the project's own `scan.sh` /
-  `sync.sh`, and `git` runs that repository's hooks. This is by design; the
+  is gone). `scan` and `sync` execute the project's own `scripts/scan.sh` /
+  `scripts/sync.sh`, and `git` runs that repository's hooks. This is by design; the
   README tells users to run them only in directories they trust.
 - `init` writes only under the target directory: every write goes through
   an `os.Root`, so a link leading outside makes `init` fail (links that stay
@@ -36,7 +36,8 @@ Updated: 2026-12-13
   `persist-credentials: false`; workflow default `contents: read`; only the
   `publish` job gets `contents: write`, `id-token: write` and
   `attestations: write`.
-- The README install is `install.sh`, downloaded and then run with `sh`
+- The README install is `install.sh` (`scripts/install.sh` in the repo,
+  published as a release asset), downloaded and then run with `sh`
   (never piped to a shell, never `sudo`). It refuses a download whose
   SHA256 is not the one in the release's `SHA256SUMS`, installs only to the
   user's `~/.local/bin`, and edits a shell profile only to remove the old

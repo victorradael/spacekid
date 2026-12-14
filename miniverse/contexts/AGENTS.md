@@ -1,8 +1,9 @@
 # AGENTS.md — Writing Contexts
 
 A context is a piece of **knowledge** a future agent needs to work well:
-a finding, a decision and its reason, how things relate, a domain explanation.
-Anything that is not knowledge is an artifact, not a context.
+a finding, how things relate, a domain explanation. A decision and its reason
+is an ADR in `adrs/`, not a context. Anything that is not knowledge is an
+artifact.
 
 ## Rules
 
@@ -14,9 +15,6 @@ Anything that is not knowledge is an artifact, not a context.
 - **Stay current.** Change `Updated` on every edit. Correct or delete a
   context that is no longer true.
 - **Knowledge only.** Diagrams, exports, reports, and drafts go in `artifacts/`.
-- **Traceability.** When a context is created from a spec, register it in that
-  spec's Traceability section, with the date added, and refresh the spec's
-  `Updated` date.
 - **English only.**
 
 ## Structure

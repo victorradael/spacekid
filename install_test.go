@@ -49,7 +49,7 @@ func newInstallEnv(t *testing.T, checksum string) installEnv {
 
 func (e installEnv) run(t *testing.T, args ...string) (string, error) {
 	t.Helper()
-	cmd := exec.Command("sh", append([]string{"install.sh"}, args...)...)
+	cmd := exec.Command("sh", append([]string{filepath.Join("scripts", "install.sh")}, args...)...)
 	cmd.Env = e.env
 	out, err := cmd.CombinedOutput()
 	return string(out), err

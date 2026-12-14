@@ -3,9 +3,9 @@
 ## Project Overview
 
 SpaceKid is a minimalist spec kit for agentic development, distributed as a
-single native binary. Its `init` command creates a miniverse — contexts, artifacts,
-and the spec-driven workflow — in any directory. SpaceKid follows its own
-flow: its specs, plans, and contexts live in its own `miniverse/` folder.
+single native binary. Its `init` command creates a miniverse — contexts, ADRs,
+artifacts, and the spec-driven workflow — in any directory. SpaceKid follows
+its own flow: its ADRs and contexts live in its own `miniverse/` folder.
 
 ## Miniverse
 
@@ -14,7 +14,8 @@ self-contained world holding the knowledge, the produced files, and the
 spec-driven workflow for everything here.
 
 The flow is the heart of it: context → spec → plan → implementation → close
-the loop. **Read `miniverse/AGENTS.md` before doing anything else**, and follow
+the loop. Specs and plans are working drafts; what is committed is the ADRs in
+`miniverse/adrs/`, one per decision. **Read `miniverse/AGENTS.md` before doing anything else**, and follow
 it exactly.
 Every agent here also follows `miniverse/ponytail.md` on every task, always,
 and checks upstream ponytail for a newer release first (manual, nothing

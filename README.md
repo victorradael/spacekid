@@ -2,8 +2,8 @@
 
 A minimalist spec kit for agentic development. One command creates a
 **miniverse** in your directory: a small, self-contained world holding the
-knowledge, the produced files and the spec-driven workflow that AI agents (and
-humans) need to work well — instead of ad-hoc prompting. It works on projects
+knowledge, the decisions, the produced files and the spec-driven workflow that
+AI agents (and humans) need to work well — instead of ad-hoc prompting. It works on projects
 in any language.
 
 > **Study project.** SpaceKid is a personal project built to learn and evolve
@@ -18,10 +18,10 @@ steps, in this order, with no skipping:
 
 ```mermaid
 flowchart LR
-    A["0. Context\nrun ./scan.sh,\nread catalog.md,\nconsult or create contexts"] --> B["1. Spec\nbusiness intent,\nacceptance criteria"]
+    A["0. Context\nrun ./scripts/scan.sh,\nread catalog.md and ADRs,\nconsult or create contexts"] --> B["1. Spec\nbusiness intent,\nacceptance criteria"]
     B --> C["2. Plan\ntechnical design\nKISS + SOLID"]
     C --> D["3. Implementation\ncode, following\nthe plan"]
-    D --> E["4. Close the loop\nstatuses, deviations,\ncontexts, traceability"]
+    D --> E["4. Close the loop\nwrite the ADRs,\nupdate contexts"]
     E -.->|"next piece of work"| A
 
     style A fill:#fff4cc,stroke:#a16207
@@ -32,45 +32,47 @@ flowchart LR
 ```
 
 0. **Context (mandatory first step).** Before any work, run the miniverse's
-   `scan.sh` (it refreshes `catalog.md`), read the catalog, consult the
-   existing contexts and create the missing ones the task depends on.
+   `scripts/scan.sh` (it refreshes `catalog.md`), read the catalog and the
+   ADRs the work touches, consult the existing contexts and create the missing
+   ones the task depends on.
 1. **Spec** — what and why, in business terms: context, requirements,
-   acceptance criteria. No code. Carries a creation date, a last-updated date
-   and a traceability section.
+   acceptance criteria. No code. A working draft, never committed.
 2. **Plan** — how to build it, the simplest design that satisfies the spec.
-   Run `scan.sh` again before starting it.
+   Run `scripts/scan.sh` again before starting it. Also a working draft.
 3. **Implementation** — code exactly what the plan says, only after the spec
    and the plan exist and are approved.
-4. **Close the loop** — as soon as the work is done, set the plan to `Done` and
-   the spec to `Implemented`, record deviations, bring affected specs, plans
-   and contexts up to date, and register every plan, context and artifact in
-   the originating spec's traceability section (with the date it was added),
-   refreshing the spec's last-updated date.
+4. **Close the loop** — as soon as the work is done, write an ADR for each
+   lasting decision it took (superseding the ADRs it replaces), record its
+   shortcuts there, and bring affected contexts up to date.
+
+**What is versioned are the ADRs.** Specs and plans guide the work while it
+happens and are kept out of git by the miniverse's `.gitignore`. What must
+outlive the work goes in `miniverse/adrs/`: short, numbered Architecture
+Decision Records, one decision each (Context, Decision, Consequences),
+never rewritten once accepted, only superseded by a newer one.
+`adrs/AGENTS.md` says how to write them.
 
 Around the loop:
 
-- **Knowledge is a context, anything else is an artifact.** Findings,
-  decisions and explanations are saved in `contexts/` (each with a one-line
-  summary, a creation date and a last-updated date, so an agent can judge
-  relevance without opening it). Diagrams, exports, reports and drafts go in
-  `artifacts/`.
+- **Knowledge is a context, a decision is an ADR, anything else is an
+  artifact.** Findings and explanations are saved in `contexts/` (each with a
+  one-line summary, a creation date and a last-updated date, so an agent can
+  judge relevance without opening it). Decisions and their reasons are ADRs in
+  `adrs/`. Diagrams, exports, reports and drafts go in `artifacts/`.
 - **Miniverses nest, to any depth.** A miniverse can sit inside a directory
   covered by a higher-level one, which can sit inside another, and so on.
-  `scan.sh` finds them by their `.miniverse` marker (not by folder name) and
+  `scripts/scan.sh` finds them by their `.miniverse` marker (not by folder name) and
   writes `catalog.md`: the projects the miniverse covers (or a statement that it
   belongs to a single project) and the path of every nested miniverse, as a tree.
   Agents use the catalog, never a file-tree search, to go to a nested
-  miniverse, **reuse the contexts** already documented there and read its specs
+  miniverse, **reuse the contexts** already documented there and read its ADRs
   for limitations and decisions already taken.
-- **Projects stay current.** `sync.sh` uses the catalog to find every level of
-  repositories, logs the branch of each and runs `git pull --ff-only`;
-  `./sync.sh --main` first moves each one to `main`.
-- **Conflicts are resolved before work proceeds.** If a lower-level spec
+- **Projects stay current.** `scripts/sync.sh` uses the catalog to find every
+  level of repositories, logs the branch of each and runs `git pull --ff-only`;
+  `./scripts/sync.sh --main` first moves each one to `main`.
+- **Conflicts are resolved before work proceeds.** If a lower-level ADR
   conflicts with a higher-level one, the higher level prevails unless it is
-  deliberately updated. The higher the level, the higher the precedence.
-- **Everything is traceable.** Each spec indexes the plans, contexts and
-  artifacts created from it, each entry dated, so you can follow the process
-  from rule to result.
+  deliberately superseded. The higher the level, the higher the precedence.
 
 Every file reads on its own, so any agent can resume cold: read the root
 `AGENTS.md`, then `miniverse/AGENTS.md`, and follow the flow.
@@ -114,12 +116,14 @@ spacekid init
 created: AGENTS.md
 created: miniverse/AGENTS.md
 created: miniverse/.miniverse
-created: miniverse/scan.sh
-created: miniverse/sync.sh
+created: miniverse/.gitignore
+created: miniverse/scripts/scan.sh
+created: miniverse/scripts/sync.sh
 created: miniverse/catalog.md
 created: miniverse/ponytail.md
 created: miniverse/contexts/AGENTS.md
 created: miniverse/artifacts/AGENTS.md
+created: miniverse/adrs/AGENTS.md
 created: miniverse/sdd/specs/AGENTS.md
 created: miniverse/sdd/plans/AGENTS.md
 created: miniverse/sdd/teams/AGENTS.md
@@ -130,13 +134,15 @@ created: miniverse/artifacts/.gitkeep
 Afterwards, from the same directory (or with `--path <dir>`):
 
 ```bash
-spacekid scan          # refresh miniverse/catalog.md (runs miniverse/scan.sh)
-spacekid sync          # git pull --ff-only on every repository (runs miniverse/sync.sh)
+spacekid scan          # refresh miniverse/catalog.md (runs miniverse/scripts/scan.sh)
+spacekid sync          # git pull --ff-only on every repository (runs miniverse/scripts/sync.sh)
 spacekid sync --main   # move every repository to main first
 ```
 
 They print exactly what the scripts print and return their exit status. If the
 directory has no miniverse (or its scripts are missing), run `spacekid init`.
+A miniverse created before the scripts moved to `miniverse/scripts/` gets them
+there on the next `spacekid init`; the old root copies can then be deleted.
 
 From now on, `spacekid` is all you type.
 
@@ -167,8 +173,8 @@ created are your files and stay where they are.
 only writes inside the directory you run it in (or the one given with
 `--path`). `init` never overwrites or deletes a file, never writes into a file
 that is a link, and stops with an error instead of following a link that
-leads outside that directory. `scan` and `sync` run that miniverse's own `scan.sh` and
-`sync.sh`, and `sync` runs `git`, which runs the repositories' git hooks: run
+leads outside that directory. `scan` and `sync` run that miniverse's own
+`scripts/scan.sh` and `scripts/sync.sh`, and `sync` runs `git`, which runs the repositories' git hooks: run
 them only in directories you trust, as you would any script in a repository
 you cloned.
 
@@ -219,17 +225,21 @@ workspace/
 └── miniverse/
     ├── AGENTS.md          # the flow, folder map, placement rule, rules
     ├── .miniverse         # marker: what makes this folder a miniverse
-    ├── scan.sh            # standalone script that writes catalog.md
-    ├── sync.sh            # standalone script: log the branch and git pull every repo
+    ├── .gitignore         # keeps the draft specs and plans out of git
+    ├── scripts/
+    │   ├── scan.sh        # standalone script that writes catalog.md
+    │   └── sync.sh        # standalone script: log the branch and git pull every repo
     ├── catalog.md         # generated: projects covered + nested miniverses (paths)
     ├── ponytail.md        # how every agent works, always (adapted from ponytail)
+    ├── adrs/              # one ADR per decision: what is versioned
+    │   └── AGENTS.md      # how to write an ADR
     ├── contexts/          # knowledge produced while working
     │   └── AGENTS.md      # how to write a context
     ├── artifacts/         # every other generated file
     │   └── AGENTS.md      # how to organize artifacts
     └── sdd/
-        ├── specs/AGENTS.md    # how to write a spec
-        ├── plans/AGENTS.md    # how to write an implementation plan
+        ├── specs/AGENTS.md    # how to write a spec (drafts, not committed)
+        ├── plans/AGENTS.md    # how to write an implementation plan (drafts, not committed)
         └── teams/AGENTS.md    # how to form and run a team of agents
 ```
 
@@ -248,21 +258,23 @@ workspace/
   to the flow. Every agent follows it on every task, alone or in a team: the
   smallest complete change, a short reply naming what was skipped, a review
   before any change is done, and a ledger of shortcuts. Nothing is installed.
-- `scan.sh` needs only a POSIX shell (`find`, `sort`, `sed`, `tr`, `cmp`, `mv`)
-  and works without SpaceKid. Run it from the miniverse folder:
-  `./scan.sh`. It never changes your repositories; it only reads them, looking
+- `scripts/scan.sh` needs only a POSIX shell (`find`, `sort`, `sed`, `tr`,
+  `cmp`, `mv`) and works without SpaceKid. Run it from the miniverse folder:
+  `./scripts/scan.sh`. It never changes your repositories; it only reads them, looking
   for other miniverses. Repeated runs with nothing changed produce the same
   `catalog.md`.
-- `sync.sh` needs only a POSIX shell and `git`. Run `./sync.sh` to log the
-  branch of every repository at this level and at each nested miniverse's
-  level and update it with `git pull --ff-only`, or `./sync.sh --main` to move
+- `scripts/sync.sh` needs only a POSIX shell and `git`. Run
+  `./scripts/sync.sh` to log the branch of every repository at this level and
+  at each nested miniverse's level and update it with `git pull --ff-only`,
+  or `./scripts/sync.sh --main` to move
   each repository to `main` first. Repositories with uncommitted changes are
   never moved, a diverged branch is never merged, and one failing repository
   does not stop the others (the script exits `1` and says which ones need
   attention). It never asks for input.
 - The `.gitkeep` files keep the empty folders in version control.
-- Migration from the retired `project` and `brain` modes is manual: move your
-  old root `specs/` and `plans/` (or `brain/sdd/`) into `miniverse/sdd/`.
+- Migration from the retired `project` and `brain` modes is manual. Specs and
+  plans are no longer committed: record the decisions that still matter as
+  ADRs in `miniverse/adrs/`.
 
 ## Existing files and repeated runs
 
@@ -272,8 +284,8 @@ of three outcomes:
 | Message | When | What happened |
 |---|---|---|
 | `created: <file>` | the file did not exist | written from the template |
-| `appended to: <file>` | one of the five folder guides (`contexts`, `artifacts`, `sdd/specs`, `sdd/plans`, `sdd/teams`) exists but does not contain the SpaceKid rules | the standard rules were added to the end; your content is kept |
-| `skipped (already exists): <file>` | the file exists and needs nothing: `AGENTS.md`, `miniverse/AGENTS.md`, `.miniverse`, `scan.sh`, `catalog.md`, `ponytail.md`, the `.gitkeep` files, or a folder guide that already contains the SpaceKid rules | left untouched |
+| `appended to: <file>` | one of the six folder guides (`contexts`, `artifacts`, `adrs`, `sdd/specs`, `sdd/plans`, `sdd/teams`) or `miniverse/.gitignore` exists but does not contain the SpaceKid rules | the standard rules were added to the end; your content is kept |
+| `skipped (already exists): <file>` | the file exists and needs nothing: `AGENTS.md`, `miniverse/AGENTS.md`, `.miniverse`, the scripts, `catalog.md`, `ponytail.md`, the `.gitkeep` files, or a folder guide that already contains the SpaceKid rules | left untouched |
 
 Running `init` again is safe: a directory that already has a miniverse is left
 exactly as it is, even if you edited the files around the rules.
@@ -283,12 +295,14 @@ $ spacekid init        # second run in the same directory
 skipped (already exists): AGENTS.md
 skipped (already exists): miniverse/AGENTS.md
 skipped (already exists): miniverse/.miniverse
-skipped (already exists): miniverse/scan.sh
-skipped (already exists): miniverse/sync.sh
+skipped (already exists): miniverse/.gitignore
+skipped (already exists): miniverse/scripts/scan.sh
+skipped (already exists): miniverse/scripts/sync.sh
 skipped (already exists): miniverse/catalog.md
 skipped (already exists): miniverse/ponytail.md
 skipped (already exists): miniverse/contexts/AGENTS.md
 skipped (already exists): miniverse/artifacts/AGENTS.md
+skipped (already exists): miniverse/adrs/AGENTS.md
 skipped (already exists): miniverse/sdd/specs/AGENTS.md
 skipped (already exists): miniverse/sdd/plans/AGENTS.md
 skipped (already exists): miniverse/sdd/teams/AGENTS.md
@@ -348,8 +362,9 @@ Older installs from the retired npm package or `pipx` are removed with
 
 - Report bugs and ideas at <https://github.com/victorradael/spacekid/issues>.
 - Contributions are welcome as pull requests. This project follows its own
-  loop: start from context, then a spec in `miniverse/sdd/specs/`, then a plan in
-  `miniverse/sdd/plans/`, then the code. Read `AGENTS.md` in the repository first.
+  loop: start from context, then a spec and a plan (drafts, not committed),
+  then the code, closing with an ADR in `miniverse/adrs/` for each decision.
+  Read `AGENTS.md` in the repository first.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/);
   releases are generated from them.
 - The CLI is written in Go, standard library only. That is an internal
@@ -363,15 +378,14 @@ Older installs from the retired npm package or `pipx` are removed with
 /AGENTS.md                         # short pointer to the miniverse
 /miniverse/AGENTS.md               # the flow, folder map and rules
 /miniverse/contexts/               # SpaceKid's own knowledge
-/miniverse/sdd/specs/<name>.md     # one per feature, business-only
-/miniverse/sdd/plans/<name>.md     # one per spec, technical design + status
+/miniverse/adrs/NNNN-<title>.md    # SpaceKid's decisions, one per ADR
 /*.go                # the CLI and its tests
-/install.sh          # installer, published with every release
+/scripts/install.sh  # installer, published with every release
 /templates/          # every file init writes, embedded in the binary
 /MAINTAINING.md      # release process and maintainer setup
 ```
 
 ## Language
 
-All documentation — specs, plans, contexts, `AGENTS.md` files, this README — is written
+All documentation — specs, plans, ADRs, contexts, `AGENTS.md` files, this README — is written
 in English, regardless of the language used in conversation with the agent.

@@ -23,7 +23,7 @@ var statusLabel = map[string]string{
 	"skipped":  "skipped (already exists)",
 }
 
-const mainUsage = `SpaceKid creates a miniverse: contexts, specs, plans and a workflow for AI agents.
+const mainUsage = `SpaceKid creates a miniverse: contexts, ADRs and a spec-driven workflow for AI agents.
 
 Usage:
   spacekid <command> [options]
@@ -79,7 +79,7 @@ Example:
   spacekid scan [--path PATH]
 
 Refresh miniverse/catalog.md: the projects this miniverse covers and the
-miniverses nested below it. Runs the miniverse's own scan.sh.
+miniverses nested below it. Runs the miniverse's own scripts/scan.sh.
 
 Options:
   --path PATH   project or miniverse folder (default: the current folder)
@@ -87,7 +87,7 @@ Options:
 `,
 		flags: func(fs *flag.FlagSet) { fs.String("path", ".", "") },
 		run: func(c *cli, fs *flag.FlagSet) int {
-			return c.runScript(lookup(fs, "path"), "scan.sh")
+			return c.runScript(lookup(fs, "path"), "scripts/scan.sh")
 		},
 	},
 	"sync": {
@@ -96,7 +96,7 @@ Options:
 
 Update every repository the miniverse covers with git pull --ff-only and log
 each branch. Repositories with uncommitted changes are never moved. Runs the
-miniverse's own sync.sh.
+miniverse's own scripts/sync.sh.
 
 Options:
   --path PATH   project or miniverse folder (default: the current folder)
@@ -109,9 +109,9 @@ Options:
 		},
 		run: func(c *cli, fs *flag.FlagSet) int {
 			if lookup(fs, "main") == "true" {
-				return c.runScript(lookup(fs, "path"), "sync.sh", "--main")
+				return c.runScript(lookup(fs, "path"), "scripts/sync.sh", "--main")
 			}
-			return c.runScript(lookup(fs, "path"), "sync.sh")
+			return c.runScript(lookup(fs, "path"), "scripts/sync.sh")
 		},
 	},
 }
@@ -224,10 +224,10 @@ func (c *cli) runScript(path, script string, extra ...string) int {
 }
 
 func (c *cli) about() {
-	c.println("SpaceKid creates a miniverse: a self-contained world of contexts, artifacts,")
-	c.println("and a spec-driven workflow. The flow: context -> spec -> plan ->")
-	c.println("implementation -> close the loop. Run `spacekid --help` for the commands:")
-	c.println("init, scan (refresh the catalog) and sync (update the repositories).")
+	c.println("SpaceKid creates a miniverse: a self-contained world of contexts, ADRs,")
+	c.println("artifacts and a spec-driven workflow. The flow: context -> spec -> plan ->")
+	c.println("implementation -> close the loop with an ADR. Run `spacekid --help` for the")
+	c.println("commands: init, scan (refresh the catalog) and sync (update the repositories).")
 }
 
 func (c *cli) menu() int {
@@ -248,9 +248,9 @@ func (c *cli) menu() int {
 		c.about()
 		return 0
 	case "scan":
-		return c.runScript(".", "scan.sh")
+		return c.runScript(".", "scripts/scan.sh")
 	case "sync":
-		return c.runScript(".", "sync.sh")
+		return c.runScript(".", "scripts/sync.sh")
 	}
 	return c.init(".", "", false)
 }

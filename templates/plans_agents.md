@@ -18,14 +18,15 @@ no fluff — applied here to engineering rather than business content.
 
 ## Rules
 
+- **Working draft.** Like its spec, a plan is never committed. Its lasting
+  decisions become ADRs in `adrs/` when the loop closes.
 - **One plan per spec**, named identically: `sdd/plans/<name>.md` implements
   `sdd/specs/<name>.md`.
-- **This file may reference its spec** — it should open by linking to
-  `sdd/specs/<name>.md`. A plan references its spec; the spec references the
-  plan only through its Traceability section.
-- **Register it.** When a plan is created, add it to its spec's Traceability
-  section with the date added, and refresh the spec's `Updated` date. Do the
-  same for any context or artifact derived from the spec.
+- **This file references its spec** — it opens by linking to
+  `sdd/specs/<name>.md`.
+- **Respect the ADRs.** Read the accepted ADRs the work touches, in this
+  miniverse and the ones above it. A plan that changes one of their decisions
+  says so in Key Decisions; the work then supersedes that ADR.
 - **English only.**
 
 ## Structure
@@ -44,7 +45,8 @@ the spec.
 Ordered, concrete implementation steps.
 
 ## Key Decisions
-Notable design/architecture choices and their trade-offs (only if non-obvious).
+Notable design/architecture choices and their trade-offs (only if
+non-obvious). Each one that a future agent must respect becomes an ADR.
 
 ## Implementation Notes
 Filled in after the work is done: what changed vs. the original plan, and
@@ -55,12 +57,10 @@ why (edge cases found, constraints discovered, simplifications made).
 
 As soon as the implementation is finished:
 
-1. Set `Status: Done`.
-2. Fill in **Implementation Notes** with any deviation from the original plan
-   and the reason for it.
-3. Go back to `sdd/specs/<name>.md` and update its status per
-   `sdd/specs/AGENTS.md`, refreshing its `Updated` date.
-4. If this work affected the behavior of any other already-implemented
-   spec/plan pair or any context, update those too.
+1. Set `Status: Done` and fill in **Implementation Notes**.
+2. Write an ADR in `adrs/` for each lasting decision, following
+   `adrs/AGENTS.md`, including the deviations from the plan that are
+   decisions; mark the ADRs it replaces as superseded.
+3. If this work affected any context, update it.
 
 Never consider a task finished while this update step is pending.
