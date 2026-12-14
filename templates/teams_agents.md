@@ -65,7 +65,7 @@ and the agent tool takes them from there. Each role applies it this way:
 - **Lead:** works in `ultra` while writing the spec and the plan, cutting
   scope nobody needs before it reaches an implementer. Runs the codebase
   audit before planning on a codebase no context describes yet. When closing
-  the loop, records the team's `shortcut:` markers in the plan.
+  the loop, records the team's `shortcut:` markers in the work's ADR.
 - **Implementer:** works in `full`. Ends every handoff with what was skipped
   or not checked and any risk; that is the handoff report's last part.
 - **Reviewer:** runs the review in `ponytail.md` on every change and hands
@@ -84,7 +84,7 @@ per member. The lead creates each member in the agent tool from its file;
 the folder is the source of truth, and the tool's copy follows it.
 
 ```text
-sdd/teams/<team>/
+.local/teams/<team>/
 ├── TEAM.md              # the team: purpose, manager, members, handoffs, plans
 └── agents/
     └── <member>/
@@ -93,7 +93,8 @@ sdd/teams/<team>/
 
 Names are kebab-case. The lead writes the folder before the team starts and
 keeps it current, refreshing `updated` on every edit. `TEAM.md` lists the
-plans the team executes; each plan stays traced from its spec.
+plans the team is executing. The team folder, like the plans, is local
+(`.local/` is never committed); an entry leaves the list when its loop closes.
 
 `TEAM.md`:
 
@@ -109,7 +110,7 @@ status: active
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 plans:
-  - sdd/plans/<name>.md
+  - .local/plans/<name>.md
 ---
 
 # <Team Name>

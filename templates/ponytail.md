@@ -40,7 +40,7 @@ Take the first option that fully works:
    asked for, and name them in one line. A vague request gets the smallest
    version that does the core job.
 2. Already in this codebase (a helper, component, service, pattern)? Use it
-   the way the surrounding code does. Check `contexts/` first: it may already
+   the way the surrounding code does. Check `.local/contexts/` first: it may already
    say where it is.
 3. Standard library or a platform feature? Use it, unless the project has
    its own. A house component beats a native widget.
@@ -67,8 +67,8 @@ Take the first option that fully works:
   one small test or an assert-based self-check. Trivial changes need none.
 - A shortcut with a known limit gets a code comment in this form:
   `shortcut: <the limit>, <when to upgrade>`.
-- The same discipline applies to specs, plans, contexts and reports: say only
-  what changes what gets built or decided.
+- The same discipline applies to specs, plans, ADRs, contexts and reports:
+  say only what changes what gets built or decided.
 
 **Never cut:** validation at trust boundaries, error handling that prevents
 data loss, security, accessibility, the calibration real hardware needs,
@@ -159,7 +159,7 @@ touched:
 
 `git grep -nE '(#|//|/[*]) ?(shortcut|ponytail):'`
 
-Record each one in the plan's Implementation Notes as
+Record each one in the Consequences of the work's ADR as
 `<file>:<line>, <what was simplified>. ceiling: <the limit>. upgrade: <the trigger>.`
 A marker that names no upgrade trigger is fixed before the loop closes, so a
 deferral never quietly becomes permanent.

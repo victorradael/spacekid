@@ -22,6 +22,8 @@ self-contained world holding the knowledge, the produced files, and the
 spec-driven workflow for everything here.
 
 The flow is the heart of it: context → spec → plan → implementation → close
-the loop. **Read `miniverse/AGENTS.md` before doing anything else**, and follow
+the loop. Contexts, artifacts, specs, plans and teams are local, in
+`miniverse/.local/`; what is committed is the ADRs in `miniverse/adrs/`, one
+per decision. **Read `miniverse/AGENTS.md` before doing anything else**, and follow
 it exactly.
 Every agent here also follows `miniverse/ponytail.md` on every task, always.

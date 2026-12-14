@@ -28,7 +28,7 @@ func miniverse(t *testing.T, dir, name, folder string) string {
 // scan runs mv's scan.sh and returns the catalog.
 func scan(t *testing.T, mv string) string {
 	t.Helper()
-	cmd := exec.Command(filepath.Join(mv, "scan.sh"))
+	cmd := exec.Command(filepath.Join(mv, "scripts", "scan.sh"))
 	cmd.Dir = mv
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("scan.sh: %v\n%s", err, out)
@@ -133,11 +133,11 @@ func TestCatalogHoldsOnlyPathsNeverContextsSpecsOrAncestors(t *testing.T) {
 	root := t.TempDir()
 	top := miniverse(t, root, "top", "")
 	api := miniverse(t, filepath.Join(root, "api"), "api", "")
-	write(t, filepath.Join(api, "contexts", "auth.md"),
+	write(t, filepath.Join(api, ".local", "contexts", "auth.md"),
 		"# Auth\n\nSummary: how tokens work\nCreated: 2026-01-01\nUpdated: 2026-02-02\n")
-	write(t, filepath.Join(api, "sdd", "specs", "login.md"),
+	write(t, filepath.Join(api, ".local", "specs", "login.md"),
 		"# Login\n\nStatus: Approved\nCreated: 2026-03-03\nUpdated: 2026-04-04\n")
-	write(t, filepath.Join(top, "contexts", "own.md"),
+	write(t, filepath.Join(top, ".local", "contexts", "own.md"),
 		"# Own\n\nSummary: top knowledge\nCreated: 2026-01-01\nUpdated: 2026-02-02\n")
 
 	catalog := scan(t, top)
@@ -208,7 +208,7 @@ func TestSecondScanIsByteIdentical(t *testing.T) {
 	miniverse(t, filepath.Join(root, "a", "b"), "b", "")
 
 	first := scan(t, top)
-	cmd := exec.Command(filepath.Join(top, "scan.sh"))
+	cmd := exec.Command(filepath.Join(top, "scripts", "scan.sh"))
 	cmd.Dir = top
 	out, _ := cmd.Output()
 
@@ -229,7 +229,7 @@ func TestScanWorksWithoutSpacekidFromAnyDirectory(t *testing.T) {
 	top := miniverse(t, root, "top", "")
 	miniverse(t, filepath.Join(root, "a"), "a", "")
 
-	cmd := exec.Command("sh", filepath.Join(top, "scan.sh"))
+	cmd := exec.Command("sh", filepath.Join(top, "scripts", "scan.sh"))
 	cmd.Dir = "/"
 	cmd.Env = []string{"PATH=/usr/bin:/bin"}
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -242,9 +242,9 @@ func TestScanWorksWithoutSpacekidFromAnyDirectory(t *testing.T) {
 func TestScanOutputIsColorfulOnATerminalAndPlainOtherwise(t *testing.T) {
 	mv := miniverse(t, t.TempDir(), "ws", "")
 
-	colored := onTerminal(t, filepath.Join(mv, "scan.sh"))
-	optedOut := onTerminal(t, filepath.Join(mv, "scan.sh"), "NO_COLOR=1")
-	piped, _ := exec.Command(filepath.Join(mv, "scan.sh")).Output()
+	colored := onTerminal(t, filepath.Join(mv, "scripts", "scan.sh"))
+	optedOut := onTerminal(t, filepath.Join(mv, "scripts", "scan.sh"), "NO_COLOR=1")
+	piped, _ := exec.Command(filepath.Join(mv, "scripts", "scan.sh")).Output()
 
 	contains(t, colored, "\033[", "catalog.md unchanged", "✦")
 	lacks(t, colored, "____")

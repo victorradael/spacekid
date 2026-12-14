@@ -1,9 +1,9 @@
 package main
 
-// SpaceKid follows its own workflow: its specs and plans live in its miniverse.
+// SpaceKid follows its own workflow: its ADRs live in its miniverse.
 
 import (
-	"os"
+	"fmt"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -11,74 +11,40 @@ import (
 	"testing"
 )
 
-const date = `\d{4}-\d{2}-\d{2}`
+func TestNothingLocalIsCommitted(t *testing.T) {
+	for _, f := range strings.Fields(git(t, ".", "ls-files", "miniverse/.local", "miniverse/contexts",
+		"miniverse/artifacts", "miniverse/sdd", "miniverse/teams")) {
+		t.Errorf("committed local file: %s", f)
+	}
+}
 
-func docs(t *testing.T, kind string) []string {
-	t.Helper()
-	paths, err := filepath.Glob(filepath.Join("miniverse", "sdd", kind, "*.md"))
+func TestEveryADRFollowsTheGuide(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join("miniverse", "adrs", "*.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out []string
+	name := regexp.MustCompile(`^(\d{4})-[a-z0-9]+(-[a-z0-9]+)*\.md$`)
+	header := regexp.MustCompile(`(?m)\A# (\d{4})\. .+\n\nStatus: (Proposed|Accepted|Superseded by \d{4})\nDate: \d{4}-\d{2}-\d{2}\n`)
+	n := 0
 	for _, p := range paths {
-		if filepath.Base(p) != "AGENTS.md" {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
-func TestNoSpecsOrPlansRemainOutsideTheMiniverse(t *testing.T) {
-	for _, dir := range []string{"specs", "plans"} {
-		if exists(dir) {
-			t.Errorf("%s/ exists at the root", dir)
-		}
-	}
-}
-
-func TestEverySpecHasDatesAndTraceability(t *testing.T) {
-	specs := docs(t, "specs")
-	if len(specs) == 0 {
-		t.Fatal("no specs")
-	}
-	created := regexp.MustCompile(`(?m)^Created: ` + date + `$`)
-	updated := regexp.MustCompile(`(?m)^Updated: ` + date + `$`)
-	for _, spec := range specs {
-		text := read(t, spec)
-		if !created.MatchString(text) || !updated.MatchString(text) || !strings.Contains(text, "\n## Traceability\n") {
-			t.Errorf("%s: missing dates or traceability", spec)
-		}
-	}
-}
-
-func TestTraceabilityEntriesAreDatedAndPointToExistingFiles(t *testing.T) {
-	entry := regexp.MustCompile("`([^`]+)` \\(added (" + date + ")\\)")
-	for _, spec := range docs(t, "specs") {
-		_, section, _ := strings.Cut(read(t, spec), "## Traceability")
-		for _, m := range entry.FindAllStringSubmatch(section, -1) {
-			if _, err := os.Stat(filepath.Join("miniverse", m[1])); err != nil {
-				t.Errorf("%s: %s", spec, m[1])
-			}
-		}
-		for _, line := range strings.Split(section, "\n") {
-			_, value, _ := strings.Cut(line, ":")
-			if strings.HasPrefix(line, "- ") && !strings.HasPrefix(strings.TrimSpace(value), "—") &&
-				!strings.Contains(line, "(added ") {
-				t.Errorf("%s: undated entry: %s", spec, line)
-			}
-		}
-	}
-}
-
-func TestEveryPlanHasASpecThatRegistersIt(t *testing.T) {
-	for _, plan := range docs(t, "plans") {
-		name := filepath.Base(plan)
-		spec := filepath.Join("miniverse", "sdd", "specs", name)
-		if !exists(spec) {
-			t.Errorf("%s: no spec", name)
+		base := filepath.Base(p)
+		if base == "AGENTS.md" {
 			continue
 		}
-		contains(t, read(t, spec), "`sdd/plans/"+name+"`")
+		n++
+		m := name.FindStringSubmatch(base)
+		if m == nil || m[1] != fmt.Sprintf("%04d", n) {
+			t.Errorf("%s: want %04d-<kebab-title>.md", base, n)
+			continue
+		}
+		text := read(t, p)
+		if h := header.FindStringSubmatch(text); h == nil || h[1] != m[1] {
+			t.Errorf("%s: bad title, Status or Date", base)
+		}
+		contains(t, text, "\n## Context\n", "\n## Decision\n", "\n## Consequences\n")
+	}
+	if n == 0 {
+		t.Fatal("no ADRs")
 	}
 }
 
@@ -92,7 +58,7 @@ func TestRootAgentsPointsToTheMiniverse(t *testing.T) {
 
 func TestOwnCatalogIsCurrent(t *testing.T) {
 	before := read(t, filepath.Join("miniverse", "catalog.md"))
-	if out, err := exec.Command(filepath.Join("miniverse", "scan.sh")).CombinedOutput(); err != nil {
+	if out, err := exec.Command(filepath.Join("miniverse", "scripts", "scan.sh")).CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if read(t, filepath.Join("miniverse", "catalog.md")) != before {

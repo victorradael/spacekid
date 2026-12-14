@@ -61,7 +61,7 @@ type result struct {
 
 func syncScript(t *testing.T, mv string, args ...string) result {
 	t.Helper()
-	cmd := exec.Command(filepath.Join(mv, "sync.sh"), args...)
+	cmd := exec.Command(filepath.Join(mv, "scripts", "sync.sh"), args...)
 	cmd.Dir = mv
 	cmd.Env = gitEnv()
 	var out, errOut strings.Builder
@@ -180,7 +180,7 @@ func TestSyncWorksWithoutSpacekidFromAnyDirectory(t *testing.T) {
 	mv := workspace(t, t.TempDir())
 	clone(t, filepath.Dir(mv), "api")
 
-	cmd := exec.Command("sh", filepath.Join(mv, "sync.sh"))
+	cmd := exec.Command("sh", filepath.Join(mv, "scripts", "sync.sh"))
 	cmd.Dir = "/"
 	cmd.Env = gitEnv()
 	out, _ := cmd.Output()
@@ -198,8 +198,8 @@ func TestSyncOutputIsColorfulOnATerminalAndPlainOtherwise(t *testing.T) {
 	mv := workspace(t, t.TempDir())
 	clone(t, filepath.Dir(mv), "api")
 
-	colored := onTerminal(t, filepath.Join(mv, "sync.sh"))
-	optedOut := onTerminal(t, filepath.Join(mv, "sync.sh"), "NO_COLOR=1")
+	colored := onTerminal(t, filepath.Join(mv, "scripts", "sync.sh"))
+	optedOut := onTerminal(t, filepath.Join(mv, "scripts", "sync.sh"), "NO_COLOR=1")
 	piped := syncScript(t, mv).stdout
 
 	contains(t, colored, "\033[", "◆", "✔", "✦", "repository sync")
@@ -279,7 +279,7 @@ func TestCLIMissingMiniverseOrScriptPointsToInit(t *testing.T) {
 		contains(t, errOut, "spacekid init")
 
 		root := project(t, t.TempDir())
-		os.Remove(filepath.Join(root, "miniverse", command+".sh"))
+		os.Remove(filepath.Join(root, "miniverse", "scripts", command+".sh"))
 		code, _, errOut = runCLI(t, "", command, "--path", root)
 		if code != 1 {
 			t.Errorf("%s without script: exit %d", command, code)
