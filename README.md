@@ -142,11 +142,13 @@ They print exactly what the scripts print and return their exit status. If the
 directory has no miniverse (or its scripts are missing), run `spacekid init`.
 A miniverse created before the scripts moved to `miniverse/scripts/` gets them
 there on the next `spacekid init`; the old root copies can then be deleted.
+After updating SpaceKid, run `spacekid init` again to bring the miniverse's
+scripts and guides up to date.
 
 From now on, `spacekid` is all you type.
 
 In a color terminal, `init` prints a banner and color-coded results
-(✔ created, ✚ appended, • skipped). Run `spacekid` with no arguments to open an
+(✔ created, ↻ updated, ✚ appended, • skipped). Run `spacekid` with no arguments to open an
 interactive menu (create a miniverse, about, quit). When output is piped or redirected, or `NO_COLOR` is set, the
 output stays plain text, and running `spacekid` with no arguments prints the
 usage help instead.
@@ -170,8 +172,9 @@ created are your files and stay where they are.
 
 **What it can touch.** SpaceKid runs as you, with no special privileges, and
 only writes inside the directory you run it in (or the one given with
-`--path`). `init` never overwrites or deletes a file, never writes into a file
-that is a link, and stops with an error instead of following a link that
+`--path`). `init` never deletes a file and only overwrites the scripts and
+guides SpaceKid owns (see [Existing files and repeated runs](#existing-files-and-repeated-runs)),
+never writes into a file that is a link, and stops with an error instead of following a link that
 leads outside that directory. `scan` and `sync` run that miniverse's own
 `scripts/scan.sh` and `scripts/sync.sh`, and `sync` runs `git`, which runs the repositories' git hooks: run
 them only in directories you trust, as you would any script in a repository
@@ -197,7 +200,7 @@ spacekid <command> [options]
 
 | Command | What it does |
 |---|---|
-| `spacekid init` | Create a miniverse in the current folder. Safe to run again: it never overwrites a file. |
+| `spacekid init` | Create a miniverse in the current folder. Run it again to update the miniverse's scripts and guides; your other files are kept. |
 | `spacekid init --path PATH` | Create it in another folder (created if missing). |
 | `spacekid init --name NAME` | Name written into the guides and the marker. Default: the `name` in `pyproject.toml` if present, otherwise the folder name. |
 | `spacekid scan` | Refresh `miniverse/catalog.md`: the projects the miniverse covers and the miniverses nested below it. |
@@ -277,17 +280,30 @@ workspace/
 
 ## Existing files and repeated runs
 
-`init` never deletes or overwrites your content. For each file it reports one
-of three outcomes:
+`init` never deletes a file. It sorts the files it writes by who owns them:
+
+- **SpaceKid owns** the scripts (`miniverse/scripts/scan.sh`, `sync.sh`) and
+  the agent guides (`miniverse/AGENTS.md` and the six folder guides:
+  `adrs`, `.local/contexts`, `.local/artifacts`, `.local/specs`,
+  `.local/plans`, `.local/teams`). `init` replaces them with the template of
+  the installed version, so running it again is how a miniverse is updated.
+  Edits made to them are lost: put project rules in the root `AGENTS.md`.
+- **The project owns** everything else: the root `AGENTS.md`, `.miniverse`,
+  `catalog.md`, `ponytail.md`, ADRs and everything in `.local/`. `init`
+  creates them when missing and never changes them, except `.gitignore`,
+  which gets the SpaceKid rules added to its end when it lacks them.
+
+The guides keep the name the miniverse was created with (from `.miniverse`)
+unless `--name` is given. For each file `init` reports one of four outcomes:
 
 | Message | When | What happened |
 |---|---|---|
 | `created: <file>` | the file did not exist | written from the template |
-| `appended to: <file>` | one of the six folder guides (`adrs`, `.local/contexts`, `.local/artifacts`, `.local/specs`, `.local/plans`, `.local/teams`) or `miniverse/.gitignore` exists but does not contain the SpaceKid rules | the standard rules were added to the end; your content is kept |
-| `skipped (already exists): <file>` | the file exists and needs nothing: `AGENTS.md`, `miniverse/AGENTS.md`, `.miniverse`, the scripts, `catalog.md`, `ponytail.md`, or a folder guide that already contains the SpaceKid rules | left untouched |
+| `updated: <file>` | a script or guide SpaceKid owns differs from the template | replaced with the template |
+| `appended to: <file>` | `miniverse/.gitignore` exists but lacks the SpaceKid rules | the rules were added to the end; your lines are kept |
+| `skipped (already exists): <file>` | the file exists and needs nothing, or is a link | left untouched |
 
-Running `init` again is safe: a directory that already has a miniverse is left
-exactly as it is, even if you edited the files around the rules.
+Running `init` again with the same SpaceKid version changes nothing:
 
 ```
 $ spacekid init        # second run in the same directory

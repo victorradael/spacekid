@@ -37,11 +37,6 @@ steps, in order, with no skipping:
       `./scripts/sync.sh --main` to also move every repository to `main`.
    6. Consult the existing files in `.local/contexts/` and create the missing contexts
       the task depends on. Do not proceed until they exist.
-   7. Check upstream ponytail for a release newer than the one recorded in
-      `ponytail.md`, following `.local/contexts/ponytail.md`. The check and any
-      refresh are manual and done by the agent; nothing is installed. A
-      newer release is carried in as its own change, never mixed into the
-      task at hand.
 1. **Spec.** Write a spec in `.local/specs/`, following `.local/specs/AGENTS.md`.
    It is a working draft: never committed.
 2. **Plan.** Write an implementation plan in `.local/plans/`, following
@@ -126,7 +121,6 @@ If yes, it is a context. Otherwise, it is an artifact.
 
 - Never work on any task without following `ponytail.md`.
 - Never consider a change done before it passes the review in `ponytail.md`.
-- Never start a task without checking upstream ponytail for a newer release; never install it.
 - Never start execution without consulting or creating the context it depends on.
 - Never start a spec or a plan without running `./scripts/scan.sh` first.
 - Never search the file tree for nested miniverses; use `catalog.md`.
