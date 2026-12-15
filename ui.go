@@ -32,6 +32,7 @@ type statusStyle struct {
 var statusStyles = map[string]statusStyle{
 	"created":  {"✔", 42, "created"},
 	"appended": {"✚", 214, "appended to"},
+	"updated":  {"↻", 39, "updated"},
 	"skipped":  {"•", 244, "skipped (already exists)"},
 }
 

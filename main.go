@@ -20,6 +20,7 @@ var version = "dev"
 var statusLabel = map[string]string{
 	"created":  "created",
 	"appended": "appended to",
+	"updated":  "updated",
 	"skipped":  "skipped (already exists)",
 }
 
@@ -29,7 +30,7 @@ Usage:
   spacekid <command> [options]
 
 Commands:
-  init      Create a miniverse in this folder. Safe to run again: never overwrites.
+  init      Create a miniverse here, or update its scripts and guides. Keeps your files.
   scan      Refresh miniverse/catalog.md (the projects and nested miniverses).
   sync      Pull the latest commits into every repository (git pull --ff-only).
   help      Show help for a command, like: spacekid help init
@@ -56,7 +57,8 @@ var commands = map[string]command{
   spacekid init [--path PATH] [--name NAME]
 
 Create a miniverse: the miniverse/ folder and a short AGENTS.md pointing to it.
-Existing files are never overwritten, so running it again is safe.
+Run it again to update a miniverse: the scripts and the AGENTS.md guides inside
+miniverse/ are replaced with this version's; every other file is kept.
 
 Options:
   --path PATH   folder to create it in (default: the current folder; created if missing)

@@ -127,42 +127,63 @@ func TestExistingRootAgentsIsLeftUntouched(t *testing.T) {
 	}
 }
 
-func TestExistingFolderGuidesAreAppendedToAndMiniverseGuideSkipped(t *testing.T) {
+func TestInitReplacesTheScriptsAndGuidesItOwns(t *testing.T) {
 	root := t.TempDir()
+	mustScaffold(t, root, "")
+	fresh := snapshot(t, root)
 	mv := filepath.Join(root, "miniverse")
-	for _, g := range guides {
-		write(t, filepath.Join(mv, g), "old\n")
+	owned := append([]string{"AGENTS.md", "scripts/scan.sh", "scripts/sync.sh"}, guides...)
+	for _, name := range owned {
+		write(t, filepath.Join(mv, name), "old\n")
 	}
-	write(t, filepath.Join(mv, "AGENTS.md"), "mine\n")
+	if err := os.Chmod(filepath.Join(mv, "scripts", "sync.sh"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	got := statuses(mustScaffold(t, root, ""), mv)
 
-	if got["AGENTS.md"] != "skipped" {
-		t.Errorf("miniverse guide: %s", got["AGENTS.md"])
-	}
-	for _, g := range guides {
-		if got[g] != "appended" || !strings.HasPrefix(read(t, filepath.Join(mv, g)), "old\n") {
-			t.Errorf("%s: %s", g, got[g])
+	for _, name := range owned {
+		if got[name] != "updated" {
+			t.Errorf("%s: %s", name, got[name])
 		}
 	}
-	if read(t, filepath.Join(mv, "AGENTS.md")) != "mine\n" {
-		t.Error("miniverse guide changed")
+	if !reflect.DeepEqual(snapshot(t, root), fresh) {
+		t.Error("files differ from a fresh init")
+	}
+	if info, _ := os.Stat(filepath.Join(mv, "scripts", "sync.sh")); info.Mode().Perm() != 0o755 {
+		t.Errorf("sync.sh mode %v", info.Mode().Perm())
 	}
 }
 
-func TestScannerAndMarkerAreNeverOverwritten(t *testing.T) {
+func TestInitKeepsTheFilesTheProjectOwns(t *testing.T) {
 	root := t.TempDir()
 	mv := filepath.Join(root, "miniverse")
-	write(t, filepath.Join(mv, "scripts", "scan.sh"), "custom\n")
+	write(t, filepath.Join(root, "AGENTS.md"), "custom\n")
 	write(t, filepath.Join(mv, ".miniverse"), "custom\n")
+	write(t, filepath.Join(mv, "catalog.md"), "custom\n")
+	write(t, filepath.Join(mv, "ponytail.md"), "custom\n")
+	write(t, filepath.Join(mv, ".gitignore"), "custom\n")
 
-	got := statuses(mustScaffold(t, root, ""), mv)
+	got := statuses(mustScaffold(t, root, ""), root)
 
-	for _, name := range []string{"scripts/scan.sh", ".miniverse"} {
-		if got[name] != "skipped" || read(t, filepath.Join(mv, name)) != "custom\n" {
+	for _, name := range []string{"AGENTS.md", "miniverse/.miniverse", "miniverse/catalog.md", "miniverse/ponytail.md"} {
+		if got[name] != "skipped" || read(t, filepath.Join(root, name)) != "custom\n" {
 			t.Errorf("%s overwritten", name)
 		}
 	}
+	if got["miniverse/.gitignore"] != "appended" || !strings.HasPrefix(read(t, filepath.Join(mv, ".gitignore")), "custom\n") {
+		t.Errorf(".gitignore: %s", got["miniverse/.gitignore"])
+	}
+}
+
+func TestUpdateKeepsTheMiniverseName(t *testing.T) {
+	root := t.TempDir()
+	mustScaffold(t, root, "My App")
+	write(t, filepath.Join(root, "miniverse", "AGENTS.md"), "old\n")
+
+	mustScaffold(t, root, "")
+
+	contains(t, read(t, filepath.Join(root, "miniverse", "AGENTS.md")), "Miniverse — My App")
 }
 
 func TestLinksAreNeverWrittenThrough(t *testing.T) {
@@ -214,20 +235,6 @@ func TestSecondRunChangesNothing(t *testing.T) {
 	}
 	if !reflect.DeepEqual(snapshot(t, root), before) {
 		t.Error("second run changed files")
-	}
-}
-
-func TestUserEditsAroundTheRulesDoNotTriggerAnotherAppend(t *testing.T) {
-	root := t.TempDir()
-	mustScaffold(t, root, "")
-	path := filepath.Join(root, "miniverse", ".local", "specs", "AGENTS.md")
-	edited := "# Mine\n\n" + read(t, path) + "\nextra notes\n"
-	write(t, path, edited)
-
-	mustScaffold(t, root, "")
-
-	if read(t, path) != edited {
-		t.Error("guide appended again")
 	}
 }
 

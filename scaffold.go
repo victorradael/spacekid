@@ -15,7 +15,7 @@ var templates embed.FS
 
 const appNamePlaceholder = "{{APP_NAME}}"
 
-// FileResult is what init did to one file: "created", "appended" or "skipped".
+// FileResult is what init did to one file: "created", "appended", "updated" or "skipped".
 type FileResult struct {
 	Path   string
 	Status string
@@ -80,6 +80,31 @@ func writeOrSkip(root *os.Root, rel, content string, perm fs.FileMode) (string, 
 	return "created", nil
 }
 
+// writeOrReplace keeps a file SpaceKid owns equal to its template.
+func writeOrReplace(root *os.Root, rel, content string, perm fs.FileMode) (string, error) {
+	info, err := root.Lstat(rel)
+	if err != nil {
+		return writeOrSkip(root, rel, content, perm)
+	}
+	if !info.Mode().IsRegular() {
+		return "skipped", nil // a link or a folder: never written through
+	}
+	existing, err := root.ReadFile(rel)
+	if err != nil {
+		return "skipped", err
+	}
+	if string(existing) == content && (perm == 0 || info.Mode().Perm() == perm) {
+		return "skipped", nil
+	}
+	if err := root.WriteFile(rel, []byte(content), 0o666); err != nil {
+		return "skipped", err
+	}
+	if perm != 0 {
+		return "updated", root.Chmod(rel, perm)
+	}
+	return "updated", nil
+}
+
 func writeOrAppend(root *os.Root, rel, content string) (string, error) {
 	info, err := root.Lstat(rel)
 	if err == nil {
@@ -113,10 +138,6 @@ func writeOrAppend(root *os.Root, rel, content string) (string, error) {
 // goes through an os.Root, so a link inside dir can never lead a write outside
 // it. It stops at the first write error.
 func scaffold(dir, appName string) ([]FileResult, error) {
-	name := appName
-	if name == "" {
-		name = detectAppName(dir)
-	}
 	if err := os.MkdirAll(dir, 0o777); err != nil {
 		return nil, err
 	}
@@ -125,36 +146,48 @@ func scaffold(dir, appName string) ([]FileResult, error) {
 		return nil, err
 	}
 	defer root.Close()
+	name := appName
+	if name == "" {
+		// An update keeps the name the miniverse was created with.
+		marker, _ := root.ReadFile(filepath.Join("miniverse", ".miniverse"))
+		name = strings.TrimSpace(string(marker))
+	}
+	if name == "" {
+		name = detectAppName(dir)
+	}
 
 	render := func(t string) string { return strings.ReplaceAll(loadTemplate(t), appNamePlaceholder, name) }
 	type file struct {
 		rel, content string
 		perm         fs.FileMode
-		appendable   bool // folder guides and .gitignore: append the rules when missing
+		policy       string // "replace": SpaceKid owns it; "append": add the rules when missing; else never overwrite
 	}
 	files := []file{
 		{rel: "AGENTS.md", content: render("root_agents.md")},
-		{rel: "miniverse/AGENTS.md", content: render("miniverse_agents.md")},
+		{rel: "miniverse/AGENTS.md", content: render("miniverse_agents.md"), policy: "replace"},
 		{rel: "miniverse/.miniverse", content: name + "\n"},
-		{rel: "miniverse/.gitignore", content: loadTemplate("miniverse_gitignore"), appendable: true},
-		{rel: "miniverse/scripts/scan.sh", content: loadTemplate("scan.sh"), perm: 0o755},
-		{rel: "miniverse/scripts/sync.sh", content: loadTemplate("sync.sh"), perm: 0o755},
+		{rel: "miniverse/.gitignore", content: loadTemplate("miniverse_gitignore"), policy: "append"},
+		{rel: "miniverse/scripts/scan.sh", content: loadTemplate("scan.sh"), perm: 0o755, policy: "replace"},
+		{rel: "miniverse/scripts/sync.sh", content: loadTemplate("sync.sh"), perm: 0o755, policy: "replace"},
 		{rel: "miniverse/catalog.md", content: render("miniverse_catalog.md")},
 		{rel: "miniverse/ponytail.md", content: loadTemplate("ponytail.md")},
-		{rel: "miniverse/adrs/AGENTS.md", content: loadTemplate("adrs_agents.md"), appendable: true},
-		{rel: "miniverse/.local/contexts/AGENTS.md", content: loadTemplate("contexts_agents.md"), appendable: true},
-		{rel: "miniverse/.local/artifacts/AGENTS.md", content: loadTemplate("artifacts_agents.md"), appendable: true},
-		{rel: "miniverse/.local/specs/AGENTS.md", content: loadTemplate("specs_agents.md"), appendable: true},
-		{rel: "miniverse/.local/plans/AGENTS.md", content: loadTemplate("plans_agents.md"), appendable: true},
-		{rel: "miniverse/.local/teams/AGENTS.md", content: loadTemplate("teams_agents.md"), appendable: true},
+		{rel: "miniverse/adrs/AGENTS.md", content: loadTemplate("adrs_agents.md"), policy: "replace"},
+		{rel: "miniverse/.local/contexts/AGENTS.md", content: loadTemplate("contexts_agents.md"), policy: "replace"},
+		{rel: "miniverse/.local/artifacts/AGENTS.md", content: loadTemplate("artifacts_agents.md"), policy: "replace"},
+		{rel: "miniverse/.local/specs/AGENTS.md", content: loadTemplate("specs_agents.md"), policy: "replace"},
+		{rel: "miniverse/.local/plans/AGENTS.md", content: loadTemplate("plans_agents.md"), policy: "replace"},
+		{rel: "miniverse/.local/teams/AGENTS.md", content: loadTemplate("teams_agents.md"), policy: "replace"},
 	}
 	results := make([]FileResult, 0, len(files))
 	for _, f := range files {
 		rel := filepath.FromSlash(f.rel)
 		var status string
-		if f.appendable {
+		switch f.policy {
+		case "replace":
+			status, err = writeOrReplace(root, rel, f.content, f.perm)
+		case "append":
 			status, err = writeOrAppend(root, rel, f.content)
-		} else {
+		default:
 			status, err = writeOrSkip(root, rel, f.content, f.perm)
 		}
 		if err != nil {
