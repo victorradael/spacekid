@@ -40,8 +40,10 @@ var menu = [][3]string{
 	{"1", "Create a miniverse here", "init"},
 	{"2", "Refresh the catalog (scan)", "scan"},
 	{"3", "Update the repositories (sync)", "sync"},
-	{"4", "About SpaceKid", "about"},
-	{"5", "Quit", "quit"},
+	{"4", "Update SpaceKid", "update"},
+	{"5", "Uninstall SpaceKid", "uninstall"},
+	{"6", "About SpaceKid", "about"},
+	{"7", "Quit", "quit"},
 }
 
 // Swapped by tests.

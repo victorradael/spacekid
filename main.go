@@ -33,6 +33,8 @@ Commands:
   init      Create a miniverse here, or update its scripts and guides. Keeps your files.
   scan      Refresh miniverse/catalog.md (the projects and nested miniverses).
   sync      Pull the latest commits into every repository (git pull --ff-only).
+  update    Update SpaceKid itself to the latest release.
+  uninstall Remove SpaceKid from this computer. Keeps your miniverses.
   help      Show help for a command, like: spacekid help init
   version   Show the installed version.
 
@@ -41,8 +43,9 @@ Examples:
   spacekid init --path ~/my-app    create it in another folder
   spacekid sync --main             switch every repository to main, then pull
 
-Run spacekid with no command in a terminal to pick from a menu.
-Install, update or uninstall: https://github.com/victorradael/spacekid#install-update-and-uninstall
+Run spacekid with no command in a terminal to pick from a menu; it also tells
+you when a newer release is out.
+Install: https://github.com/victorradael/spacekid#install-update-and-uninstall
 `
 
 type command struct {
@@ -114,6 +117,36 @@ Options:
 				return c.runScript(lookup(fs, "path"), "scripts/sync.sh", "--main")
 			}
 			return c.runScript(lookup(fs, "path"), "scripts/sync.sh")
+		},
+	},
+	"update": {
+		usage: `Usage:
+  spacekid update
+
+Update SpaceKid itself to the latest release, in place. The download is checked
+against the release's SHA256SUMS before it is used; nothing changes if it fails.
+To update a miniverse afterwards, run spacekid init in it.
+
+Options:
+  -h, --help    show this help
+`,
+		flags: func(*flag.FlagSet) {},
+		run:   func(c *cli, _ *flag.FlagSet) int { return c.update() },
+	},
+	"uninstall": {
+		usage: `Usage:
+  spacekid uninstall [--yes]
+
+Remove SpaceKid from this computer, after a yes on the terminal. SpaceKid
+writes nothing else; the miniverses you created stay where they are.
+
+Options:
+  --yes         remove without asking (needed when there is no terminal)
+  -h, --help    show this help
+`,
+		flags: func(fs *flag.FlagSet) { fs.Bool("yes", false, "") },
+		run: func(c *cli, fs *flag.FlagSet) int {
+			return c.uninstall(lookup(fs, "yes") == "true")
 		},
 	},
 }
@@ -229,12 +262,17 @@ func (c *cli) about() {
 	c.println("SpaceKid creates a miniverse: a self-contained world of contexts, ADRs,")
 	c.println("artifacts and a spec-driven workflow. The flow: context -> spec -> plan ->")
 	c.println("implementation -> close the loop with an ADR. Run `spacekid --help` for the")
-	c.println("commands: init, scan (refresh the catalog) and sync (update the repositories).")
+	c.println("commands: init, scan (refresh the catalog), sync (update the repositories),")
+	c.println("update and uninstall (SpaceKid itself).")
 }
 
 func (c *cli) menu() int {
 	c.println(banner(version))
 	c.println()
+	if notice := updateNotice(); notice != "" {
+		c.println(notice)
+		c.println()
+	}
 	read := func(prompt string) (string, error) {
 		fmt.Fprint(c.stdout, prompt)
 		line, err := c.stdin.ReadString('\n')
@@ -253,6 +291,10 @@ func (c *cli) menu() int {
 		return c.runScript(".", "scripts/scan.sh")
 	case "sync":
 		return c.runScript(".", "scripts/sync.sh")
+	case "update":
+		return c.update()
+	case "uninstall":
+		return c.uninstall(false)
 	}
 	return c.init(".", "", false)
 }
@@ -267,7 +309,7 @@ func (c *cli) usageError(helpCmd, format string, a ...any) int {
 }
 
 func (c *cli) unknownCommand(name string) int {
-	return c.usageError("spacekid", "unknown command %q. Commands: init, scan, sync, help, version.", name)
+	return c.usageError("spacekid", "unknown command %q. Commands: init, scan, sync, update, uninstall, help, version.", name)
 }
 
 // optionError rewords the flag package's errors; it names options with "--", as the help does.

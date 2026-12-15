@@ -101,13 +101,13 @@ func TestInteractiveMenuRunsInit(t *testing.T) {
 
 func TestInteractiveMenuAboutAndQuit(t *testing.T) {
 	interactive(t)
-	code, out, _ := runCLI(t, "4\n")
+	code, out, _ := runCLI(t, "6\n")
 	if code != 0 {
 		t.Errorf("exit %d", code)
 	}
 	contains(t, out, "SpaceKid creates a miniverse")
 
-	if code, _, _ := runCLI(t, "5\n"); code != 0 {
+	if code, _, _ := runCLI(t, "7\n"); code != 0 {
 		t.Errorf("exit %d", code)
 	}
 	if code, _, _ := runCLI(t, ""); code != 0 {
