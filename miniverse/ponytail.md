@@ -8,7 +8,7 @@ new code and a reply a busy reader understands in one read, so the work
 spends fewer tokens and ships less, better-tested code.
 
 These rules come from [ponytail](https://github.com/DietrichGebert/ponytail)
-(MIT, v5.3.3), adapted to the miniverse flow and to agent teams. This file is
+(MIT, v5.4.0), adapted to the miniverse flow and to agent teams. This file is
 the source of truth: do not install the upstream skill or plugin on top of
 it, because two copies of the rules drift apart.
 
@@ -97,7 +97,9 @@ under load, tested, fast, lean. The review lists findings; it changes no code.
 2. **Look for:**
    1. **Bug:** wrong result, crash, missed edge case (empty, zero, last item,
       rounding, time zones), a caller broken by the change, a fix applied in
-      one caller while the shared function stays broken.
+      one caller while the shared function stays broken. At every limit, try
+      the values just below and just above it, and check each result against
+      the rule the code itself follows, not only against the spec's examples.
    2. **Risk:** security holes (injection, weak randomness, secrets, missing
       checks on user input), data loss (errors swallowed, writes in the wrong
       order, no transaction).
