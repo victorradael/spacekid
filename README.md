@@ -149,7 +149,8 @@ From now on, `spacekid` is all you type.
 
 In a color terminal, `init` prints a banner and color-coded results
 (✔ created, ↻ updated, ✚ appended, • skipped). Run `spacekid` with no arguments to open an
-interactive menu (create a miniverse, about, quit). When output is piped or redirected, or `NO_COLOR` is set, the
+interactive menu (create a miniverse, scan, sync, update or uninstall SpaceKid, about, quit);
+it also tells you when a newer release is out. When output is piped or redirected, or `NO_COLOR` is set, the
 output stays plain text, and running `spacekid` with no arguments prints the
 usage help instead.
 
@@ -158,9 +159,10 @@ usage help instead.
 | Task | Command |
 |---|---|
 | Install or update to the latest release | `sh install.sh` |
+| Update to the latest release | `spacekid update` |
 | Install a specific release | `sh install.sh --version v3.0.0` (any release from v3.0.0 on, listed on the [releases page](https://github.com/victorradael/spacekid/releases)) |
 | Check the installed version | `spacekid version` |
-| Uninstall | `sh install.sh --uninstall` (or simply `rm ~/.local/bin/spacekid`) |
+| Uninstall | `spacekid uninstall`, or `sh install.sh --uninstall` (also removes the old container shortcut), or simply `rm ~/.local/bin/spacekid` |
 | Answer yes to every question (scripts, CI) | add `--yes` |
 
 Get `install.sh` as in step 1 of the [Quick start](#quick-start).
@@ -169,6 +171,14 @@ Get `install.sh` as in step 1 of the [Quick start](#quick-start).
 Uninstalling removes SpaceKid completely: it writes nothing else to your
 computer (no configuration, cache, history or telemetry). The miniverses you
 created are your files and stay where they are.
+
+`spacekid update` downloads the latest release for your system, checks it
+against the release's `SHA256SUMS` as `install.sh` does, and replaces the
+installed binary in one step; if anything fails, nothing changes. After
+updating, run `spacekid init` in each miniverse to update its scripts and
+guides. Opening the menu (`spacekid` with no arguments) asks GitHub which
+release is the latest, with a 2-second limit, and suggests updating when a
+newer one is out; nothing is sent besides that request and nothing is stored.
 
 **What it can touch.** SpaceKid runs as you, with no special privileges, and
 only writes inside the directory you run it in (or the one given with
@@ -206,9 +216,11 @@ spacekid <command> [options]
 | `spacekid scan` | Refresh `miniverse/catalog.md`: the projects the miniverse covers and the miniverses nested below it. |
 | `spacekid sync` | Update every repository with `git pull --ff-only` and log each branch. |
 | `spacekid sync --main` | Switch every repository to `main` first, then update. |
+| `spacekid update` | Update SpaceKid itself to the latest release, checked against its `SHA256SUMS`. |
+| `spacekid uninstall [--yes]` | Remove SpaceKid after a yes (`--yes` skips the question). Your miniverses stay. |
 | `spacekid help [command]` | Show help, for one command if you name it. Same as `--help`. |
 | `spacekid version` | Show the installed version. Same as `--version`. |
-| `spacekid` | In a terminal, pick from a menu. |
+| `spacekid` | In a terminal, pick from a menu; it says when a newer release is out. |
 
 `scan` and `sync` also take `--path PATH` to work on another folder. A
 mistyped command says which commands exist and how to get help.
