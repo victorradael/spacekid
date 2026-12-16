@@ -216,11 +216,19 @@ spacekid <command> [options]
 | `spacekid scan` | Refresh `miniverse/catalog.md`: the projects the miniverse covers and the miniverses nested below it. |
 | `spacekid sync` | Update every repository with `git pull --ff-only` and log each branch. |
 | `spacekid sync --main` | Switch every repository to `main` first, then update. |
+| `spacekid prompt team` | Print a prompt that directs any AI agent to create a team of seats from the repository in the current folder. |
+| `spacekid prompt openrig` | Print a prompt that directs any AI agent to set up [OpenRig](https://github.com/mvschwarz/openrig) from the miniverse's seats (it creates the team first if there is none). |
+| `spacekid openrig` | Open an interactive [Claude Code](https://claude.com/claude-code) session that starts with the OpenRig prompt. Needs the `claude` command; the menu lists it as "Configure OpenRig with Claude" only when Claude is installed. |
 | `spacekid update` | Update SpaceKid itself to the latest release, checked against its `SHA256SUMS`. |
 | `spacekid uninstall [--yes]` | Remove SpaceKid after a yes (`--yes` skips the question). Your miniverses stay. |
 | `spacekid help [command]` | Show help, for one command if you name it. Same as `--help`. |
 | `spacekid version` | Show the installed version. Same as `--version`. |
 | `spacekid` | In a terminal, pick from a menu; it says when a newer release is out. |
+
+The OpenRig prompt makes the agent read OpenRig's current README, tell you
+what it will install and change, and wait for your yes before installing. It
+never starts the rig. SpaceKid itself installs nothing and only hands the
+prompt to the agent.
 
 `scan` and `sync` also take `--path PATH` to work on another folder. A
 mistyped command says which commands exist and how to get help.
