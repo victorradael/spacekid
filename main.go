@@ -153,6 +153,21 @@ Options:
 		flags: func(*flag.FlagSet) {},
 		run:   func(c *cli, _ *flag.FlagSet) int { return c.openrig() },
 	},
+	"rig": {
+		usage: `Usage:
+  spacekid rig
+
+Start this miniverse's team in OpenRig (rig up on the team's rig.yaml, with the
+current folder as the working directory). It needs OpenRig, tmux and a
+configured team, and it installs nothing: when one is missing it says which
+and points to spacekid openrig. Permissions stay at OpenRig's default.
+
+Options:
+  -h, --help    show this help
+`,
+		flags: func(*flag.FlagSet) {},
+		run:   func(c *cli, _ *flag.FlagSet) int { return c.rig() },
+	},
 	"update": {
 		usage: `Usage:
   spacekid update
@@ -312,16 +327,7 @@ func (c *cli) openrig() int {
 		fmt.Fprintln(c.stderr, "spacekid: Claude Code (the claude command) was not found. Install it, or paste the output of `spacekid prompt openrig` into your agent.")
 		return 1
 	}
-	cmd := exec.Command(path, loadTemplate(prompts["openrig"]))
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, c.stdout, c.stderr
-	if err := cmd.Run(); err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			return exit.ExitCode()
-		}
-		return c.fail(err)
-	}
-	return 0
+	return c.handOver(path, loadTemplate(prompts["openrig"]))
 }
 
 func (c *cli) about() {
@@ -359,6 +365,8 @@ func (c *cli) menu() int {
 		return c.runScript(".", "scripts/sync.sh")
 	case "openrig":
 		return c.openrig()
+	case "rig":
+		return c.rig()
 	case "update":
 		return c.update()
 	case "uninstall":
@@ -377,7 +385,11 @@ func (c *cli) usageError(helpCmd, format string, a ...any) int {
 }
 
 func (c *cli) unknownCommand(name string) int {
-	return c.usageError("spacekid", "unknown command %q. Commands: init, scan, sync, prompt, openrig, update, uninstall, help, version.", name)
+	names := "init, scan, sync, prompt, openrig, update, uninstall, help, version"
+	if rigReady() {
+		names = "init, scan, sync, prompt, openrig, rig, update, uninstall, help, version"
+	}
+	return c.usageError("spacekid", "unknown command %q. Commands: %s.", name, names)
 }
 
 // optionError rewords the flag package's errors; it names options with "--", as the help does.
@@ -399,12 +411,12 @@ func (c *cli) main(args []string) int {
 		if isInteractive() {
 			return c.menu()
 		}
-		c.help("", mainUsage)
+		c.help("", mainHelp())
 		return 0
 	}
 	switch arg := args[0]; {
 	case isHelp(arg) || arg == "help" && (len(args) == 1 || isHelp(args[1]) || args[1] == "help"):
-		c.help("", mainUsage)
+		c.help("", mainHelp())
 		return 0
 	case arg == "help":
 		if cmd, ok := commands[args[1]]; ok && len(args) == 2 {
