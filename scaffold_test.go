@@ -309,16 +309,19 @@ func TestContextRulesRequireSummaryAndDates(t *testing.T) {
 		"Summary:", "Created:", "Updated:", "one line")
 }
 
-func TestTeamGuideOrientsTeamsWithoutCreatingAgents(t *testing.T) {
+func TestTeamGuideOrganizesWorkInSeatsWithoutCreatingAgents(t *testing.T) {
 	root := t.TempDir()
 	mustScaffold(t, root, "")
-	contains(t, read(t, filepath.Join(root, "miniverse", ".local", "teams", "AGENTS.md")),
-		"never creates agents", "ships no agents or ready-made\nteams",
-		"Lead", "Implementer", "Reviewer", "Scout",
-		"Strongest reasoning", "Balanced", "Fast and cheap", "exact model",
-		"Blocked members stop and escalate", "Every member follows `ponytail.md`", "nothing\nis installed",
-		"review in `ponytail.md`", ".local/teams/<team>/", "TEAM.md", "agents/<member>/AGENTS.md",
-		"manager:", "includes:", "reportsTo:", "model:", "ponytail:")
+	guide := read(t, filepath.Join(root, "miniverse", ".local", "teams", "AGENTS.md"))
+	contains(t, guide, "never creates agents", "ships no seats,\nagents or ready-made teams",
+		"Seat", "Occupant", "Pod", "Link", "Memory", "<seat>@<team>",
+		"`lead`", "`builder`", "`reviewer`", "`scout`",
+		"Strongest reasoning", "Fast and cheap", "exact model",
+		"Occupant swap", "A blocked occupant stops and escalates", "Every occupant follows `ponytail.md`",
+		"`Verdict: Ship.`", "Nothing is installed", "Seats stay when a loop closes",
+		".local/teams/<team>/", "TEAM.md", "seats/<seat>/", "SEAT.md", "memory.md",
+		"occupant:", "ponytail:", "https://github.com/mvschwarz/openrig")
+	lacks(t, guide, "agents/<member>/AGENTS.md", "reportsTo:", "includes:", "manager:")
 }
 
 func TestPonytailRulesAreVendoredAndAlwaysOn(t *testing.T) {

@@ -42,7 +42,7 @@ steps, in order, with no skipping:
 2. **Plan.** Write an implementation plan in `.local/plans/`, following
    `.local/plans/AGENTS.md`. Also a working draft: never committed.
 3. **Implementation.** Build what the plan describes, following
-   `ponytail.md`. When the plan needs several agents, form the team first,
+   `ponytail.md`. When the plan needs several agents, staff the seats first,
    following `.local/teams/AGENTS.md`. No change is done until it passes the
    review in `ponytail.md`.
 4. **Close the loop.** As soon as the work finishes:
@@ -100,10 +100,11 @@ With several levels, the higher the level, the higher the precedence.
 - `.local/plans/` — one implementation plan per spec, paired by matching name,
   never committed.
 - `.local/plans/AGENTS.md` — how to write an implementation plan.
-- `.local/teams/<team>/` — one folder per agent team: `TEAM.md` and one
-  `agents/<member>/AGENTS.md` per member, with its model and instructions.
-- `.local/teams/AGENTS.md` — when and how to form a team of agents, and how its
-  members work. The miniverse never creates agents.
+- `.local/teams/<team>/` — the team: `TEAM.md` (pods, links, plans) and one
+  `seats/<seat>/` per seat, with `SEAT.md` (responsibility, occupant) and
+  `memory.md` (what the next occupant inherits). Seats outlive plans.
+- `.local/teams/AGENTS.md` — how to shape seats, link them, swap their
+  occupants and persist them. The miniverse never creates agents.
 
 Before creating or editing anything in a folder, read that folder's
 `AGENTS.md`.
