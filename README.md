@@ -219,6 +219,7 @@ spacekid <command> [options]
 | `spacekid prompt team` | Print a prompt that directs any AI agent to create a team of seats from the repository in the current folder. |
 | `spacekid prompt openrig` | Print a prompt that directs any AI agent to set up [OpenRig](https://github.com/mvschwarz/openrig) from the miniverse's seats (it creates the team first if there is none). |
 | `spacekid openrig` | Open an interactive [Claude Code](https://claude.com/claude-code) session that starts with the OpenRig prompt. Needs the `claude` command; the menu lists it as "Configure OpenRig with Claude" only when Claude is installed. |
+| `spacekid rig` | Start the miniverse's team in OpenRig (`rig up` on the team's `rig.yaml`). Listed in the menu and help only when OpenRig, tmux and a configured team exist; called anyway, it names what is missing. |
 | `spacekid update` | Update SpaceKid itself to the latest release, checked against its `SHA256SUMS`. |
 | `spacekid uninstall [--yes]` | Remove SpaceKid after a yes (`--yes` skips the question). Your miniverses stay. |
 | `spacekid help [command]` | Show help, for one command if you name it. Same as `--help`. |
@@ -226,8 +227,9 @@ spacekid <command> [options]
 | `spacekid` | In a terminal, pick from a menu; it says when a newer release is out. |
 
 The OpenRig prompt makes the agent read OpenRig's current README, tell you
-what it will install and change, and wait for your yes before installing. It
-never starts the rig. SpaceKid itself installs nothing and only hands the
+what it will install and change (with a dry run first), and wait for your yes
+before installing. It writes the team's topology to `rig.yaml` and never
+starts the rig: `spacekid rig` does, when you run it. SpaceKid itself installs nothing and only hands the
 prompt to the agent.
 
 `scan` and `sync` also take `--path PATH` to work on another folder. A

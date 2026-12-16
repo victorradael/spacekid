@@ -37,11 +37,15 @@ var statusStyles = map[string]statusStyle{
 }
 
 // menuItems lists the menu, numbered by position. Configuring OpenRig needs
-// Claude Code, so it is listed only where Claude is installed.
+// Claude Code, so it is listed only where Claude is installed; starting the
+// rig is listed only when it can run.
 func menuItems() [][3]string {
 	items := [][2]string{{"Create a miniverse here", "init"}, {"Refresh the catalog (scan)", "scan"}, {"Update the repositories (sync)", "sync"}}
 	if claudeInstalled() {
 		items = append(items, [2]string{"Configure OpenRig with Claude", "openrig"})
+	}
+	if rigReady() {
+		items = append(items, [2]string{"Start the rig (OpenRig)", "rig"})
 	}
 	items = append(items, [2]string{"Update SpaceKid", "update"}, [2]string{"Uninstall SpaceKid", "uninstall"},
 		[2]string{"About SpaceKid", "about"}, [2]string{"Quit", "quit"})

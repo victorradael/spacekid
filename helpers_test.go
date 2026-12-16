@@ -16,6 +16,7 @@ func TestMain(m *testing.M) {
 	stdoutIsTTY = func() bool { return false }
 	stdinIsTTY = func() bool { return false }
 	claudeInstalled = func() bool { return false }
+	rigStatus = func() (string, []string) { return "", []string{"not ready"} }
 	os.Unsetenv("NO_COLOR")
 	os.Exit(m.Run())
 }
