@@ -15,6 +15,7 @@ func TestMain(m *testing.M) {
 	// `go test` may hand the binary a terminal; tests opt into one explicitly.
 	stdoutIsTTY = func() bool { return false }
 	stdinIsTTY = func() bool { return false }
+	claudeInstalled = func() bool { return false }
 	os.Unsetenv("NO_COLOR")
 	os.Exit(m.Run())
 }

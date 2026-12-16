@@ -33,6 +33,8 @@ Commands:
   init      Create a miniverse here, or update its scripts and guides. Keeps your files.
   scan      Refresh miniverse/catalog.md (the projects and nested miniverses).
   sync      Pull the latest commits into every repository (git pull --ff-only).
+  prompt    Print a prompt for your AI agent: team (create seats) or openrig.
+  openrig   Set up OpenRig with Claude, from this miniverse's seats (needs Claude Code).
   update    Update SpaceKid itself to the latest release.
   uninstall Remove SpaceKid from this computer. Keeps your miniverses.
   help      Show help for a command, like: spacekid help init
@@ -50,6 +52,7 @@ Install: https://github.com/victorradael/spacekid#install-update-and-uninstall
 
 type command struct {
 	usage string
+	args  bool // takes positional arguments
 	run   func(c *cli, fs *flag.FlagSet) int
 	flags func(fs *flag.FlagSet)
 }
@@ -118,6 +121,37 @@ Options:
 			}
 			return c.runScript(lookup(fs, "path"), "scripts/sync.sh")
 		},
+	},
+	"prompt": {
+		args: true,
+		usage: `Usage:
+  spacekid prompt <team|openrig>
+
+Print a prompt to paste into any AI agent, run from the folder of your project.
+  team     create a team of seats from the repository in the current folder
+  openrig  set up OpenRig for this miniverse (creates the team first if missing)
+
+Options:
+  -h, --help    show this help
+`,
+		flags: func(*flag.FlagSet) {},
+		run:   func(c *cli, fs *flag.FlagSet) int { return c.prompt(fs.Args()) },
+	},
+	"openrig": {
+		usage: `Usage:
+  spacekid openrig
+
+Open an interactive Claude Code session in the current folder that sets up
+OpenRig for this miniverse: it creates the team of seats if there is none,
+asks before installing anything, and turns the seats into an OpenRig topology.
+You follow and approve each action. Needs the claude command; to use another
+agent, paste the output of spacekid prompt openrig into it.
+
+Options:
+  -h, --help    show this help
+`,
+		flags: func(*flag.FlagSet) {},
+		run:   func(c *cli, _ *flag.FlagSet) int { return c.openrig() },
 	},
 	"update": {
 		usage: `Usage:
@@ -258,12 +292,44 @@ func (c *cli) runScript(path, script string, extra ...string) int {
 	return 0
 }
 
+// claudeInstalled says whether Claude Code is available; swapped by tests.
+var claudeInstalled = func() bool { _, err := exec.LookPath("claude"); return err == nil }
+
+var prompts = map[string]string{"team": "prompt_team.md", "openrig": "prompt_openrig.md"}
+
+func (c *cli) prompt(args []string) int {
+	if len(args) != 1 || prompts[args[0]] == "" {
+		return c.usageError("spacekid help prompt", "prompt: choose one: team or openrig")
+	}
+	fmt.Fprint(c.stdout, loadTemplate(prompts[args[0]]))
+	return 0
+}
+
+// openrig hands the terminal to an interactive Claude session that starts with the OpenRig prompt.
+func (c *cli) openrig() int {
+	path, err := exec.LookPath("claude")
+	if err != nil {
+		fmt.Fprintln(c.stderr, "spacekid: Claude Code (the claude command) was not found. Install it, or paste the output of `spacekid prompt openrig` into your agent.")
+		return 1
+	}
+	cmd := exec.Command(path, loadTemplate(prompts["openrig"]))
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, c.stdout, c.stderr
+	if err := cmd.Run(); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return exit.ExitCode()
+		}
+		return c.fail(err)
+	}
+	return 0
+}
+
 func (c *cli) about() {
 	c.println("SpaceKid creates a miniverse: a self-contained world of contexts, ADRs,")
 	c.println("artifacts and a spec-driven workflow. The flow: context -> spec -> plan ->")
 	c.println("implementation -> close the loop with an ADR. Run `spacekid --help` for the")
 	c.println("commands: init, scan (refresh the catalog), sync (update the repositories),")
-	c.println("update and uninstall (SpaceKid itself).")
+	c.println("prompt and openrig (agent prompts), update and uninstall (SpaceKid itself).")
 }
 
 func (c *cli) menu() int {
@@ -291,6 +357,8 @@ func (c *cli) menu() int {
 		return c.runScript(".", "scripts/scan.sh")
 	case "sync":
 		return c.runScript(".", "scripts/sync.sh")
+	case "openrig":
+		return c.openrig()
 	case "update":
 		return c.update()
 	case "uninstall":
@@ -309,7 +377,7 @@ func (c *cli) usageError(helpCmd, format string, a ...any) int {
 }
 
 func (c *cli) unknownCommand(name string) int {
-	return c.usageError("spacekid", "unknown command %q. Commands: init, scan, sync, update, uninstall, help, version.", name)
+	return c.usageError("spacekid", "unknown command %q. Commands: init, scan, sync, prompt, openrig, update, uninstall, help, version.", name)
 }
 
 // optionError rewords the flag package's errors; it names options with "--", as the help does.
@@ -371,7 +439,7 @@ func (c *cli) main(args []string) int {
 	if err := fs.Parse(args[1:]); err != nil {
 		return c.usageError("spacekid "+args[0], "%s: %s", args[0], optionError(err))
 	}
-	if fs.NArg() > 0 {
+	if fs.NArg() > 0 && !cmd.args {
 		return c.usageError("spacekid "+args[0], "%s: unexpected argument %q", args[0], fs.Arg(0))
 	}
 	return cmd.run(c, fs)

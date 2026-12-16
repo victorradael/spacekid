@@ -10,7 +10,7 @@ to persist it all. **The miniverse never creates agents** and ships no seats,
 agents or ready-made teams; the AI tool builds the folder below and starts
 occupants from it.
 
-The model comes from OpenRig (https://github.com/mvschwarz/openrig, v0.7.9).
+The model comes from OpenRig (https://github.com/mvschwarz/openrig, v0.7.32).
 SpaceKid takes only its data model, as files: no daemon, no tmux, no queues.
 
 ## Vocabulary
