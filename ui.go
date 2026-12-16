@@ -36,14 +36,20 @@ var statusStyles = map[string]statusStyle{
 	"skipped":  {"•", 244, "skipped (already exists)"},
 }
 
-var menu = [][3]string{
-	{"1", "Create a miniverse here", "init"},
-	{"2", "Refresh the catalog (scan)", "scan"},
-	{"3", "Update the repositories (sync)", "sync"},
-	{"4", "Update SpaceKid", "update"},
-	{"5", "Uninstall SpaceKid", "uninstall"},
-	{"6", "About SpaceKid", "about"},
-	{"7", "Quit", "quit"},
+// menuItems lists the menu, numbered by position. Configuring OpenRig needs
+// Claude Code, so it is listed only where Claude is installed.
+func menuItems() [][3]string {
+	items := [][2]string{{"Create a miniverse here", "init"}, {"Refresh the catalog (scan)", "scan"}, {"Update the repositories (sync)", "sync"}}
+	if claudeInstalled() {
+		items = append(items, [2]string{"Configure OpenRig with Claude", "openrig"})
+	}
+	items = append(items, [2]string{"Update SpaceKid", "update"}, [2]string{"Uninstall SpaceKid", "uninstall"},
+		[2]string{"About SpaceKid", "about"}, [2]string{"Quit", "quit"})
+	numbered := make([][3]string, len(items))
+	for i, it := range items {
+		numbered[i] = [3]string{strconv.Itoa(i + 1), it[0], it[1]}
+	}
+	return numbered
 }
 
 // Swapped by tests.
@@ -113,7 +119,7 @@ func statusLine(status, relPath string) string {
 
 func renderMenu() string {
 	rows := []string{paint("What would you like to do?", 255, true, false)}
-	for _, item := range menu {
+	for _, item := range menuItems() {
 		rows = append(rows, "  "+paint(item[0], 213, true, false)+") "+item[1])
 	}
 	return strings.Join(rows, "\n")
@@ -123,6 +129,7 @@ func renderMenu() string {
 // action key. read returns an error at end of input, which counts as quit.
 func chooseFromMenu(read func(prompt string) (string, error), write func(string)) string {
 	write(renderMenu())
+	items := menuItems()
 	for {
 		line, err := read(paint("> ", 213, true, false))
 		if err != nil {
@@ -130,11 +137,11 @@ func chooseFromMenu(read func(prompt string) (string, error), write func(string)
 			return "quit"
 		}
 		raw := strings.TrimSpace(line)
-		for _, item := range menu {
+		for _, item := range items {
 			if raw == item[0] || strings.ToLower(raw) == item[2] {
 				return item[2]
 			}
 		}
-		write(paint(fmt.Sprintf("Invalid choice: '%s'. Enter a number from 1 to %d.", raw, len(menu)), 203, false, false))
+		write(paint(fmt.Sprintf("Invalid choice: '%s'. Enter a number from 1 to %d.", raw, len(items)), 203, false, false))
 	}
 }
