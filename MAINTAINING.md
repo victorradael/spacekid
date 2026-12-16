@@ -95,10 +95,10 @@ model only, never the runtime. Check upstream when you touch the seats guide,
 or on request. The check only reads the remote:
 
 ```sh
-git ls-remote --tags --refs https://github.com/mvschwarz/openrig
+git ls-remote --tags --refs https://github.com/mvschwarz/openrig | sed 's#.*refs/tags/##' | sort -V | tail -1
 ```
 
-Compare the highest `vX.Y.Z` tag with the version in the guide's intro. If
+`sort -V` matters: a plain sort puts `v0.7.9` after `v0.7.32`. Compare that tag with the version in the guide's intro. If
 newer, tell the user and refresh as its own change (own branch and PR), never
 inside another task: read upstream `README.md` ("Key Concepts") and
 `docs/reference/rig-spec.md` at the new tag, diff the concepts against the
