@@ -1,100 +1,133 @@
-# AGENTS.md — Forming Agent Teams
+# AGENTS.md — Seats and Teams
 
-A team is a set of AI agents that carry out the flow together, each with one
-responsibility. This guide is addressed to the AI tool: it says when to form
-a team, how to shape it, how its members work, and how to persist it.
-**The miniverse never creates agents** and ships no agents or ready-made
-teams. The AI tool builds the team folder below and creates the agents from
-it, following this guide.
+Work is organized in **seats**, not in agents. A seat is a durable position in
+the miniverse with one responsibility and a stable address. An **occupant**
+(a model running in an agent tool) sits in it, and can be replaced while the
+seat, its place in the flow and its memory stay. A **team** is the set of
+seats of a miniverse. This guide is addressed to the AI tool: it says how to
+shape seats, how work moves between them, how an occupant is swapped, and how
+to persist it all. **The miniverse never creates agents** and ships no seats,
+agents or ready-made teams; the AI tool builds the folder below and starts
+occupants from it.
 
-## When to form a team
+The model comes from OpenRig (https://github.com/mvschwarz/openrig, v0.7.9).
+SpaceKid takes only its data model, as files: no daemon, no tmux, no queues.
 
-- **One agent is enough** for a small, single-area change that one agent can
-  hold in its head from spec to close.
-- **Form a team** when the plan spans several areas or repositories, when
-  steps can run in parallel, or when the work needs an independent review.
-- Start with the fewest members that cover the work. Merge or skip roles for
-  small work; never give two members the same responsibility.
+## Vocabulary
 
-## Roles
+| Term | Meaning |
+|---|---|
+| Seat | A position with one responsibility, addressed `<seat>@<team>` (for example `builder@core`). Outlives plans and occupants. |
+| Occupant | Who sits in a seat now: model, agent tool, working level. Replaceable. |
+| Pod | A group of related seats that share guidance (for example `delivery`). |
+| Link | A declared handoff from one seat to another: what is handed over. |
+| Memory | What the leaving occupant hands to the next one, in the seat's `memory.md`. |
+| Culture | Coordination norms for the whole team, in `TEAM.md`. |
 
-| Role | Responsibility | Model tier |
+## When to seat work
+
+- **One occupant is enough** for a small, single-area change that one agent
+  can hold in its head from spec to close. Use a single seat or none.
+- **Add seats** when the plan spans several areas or repositories, when steps
+  can run in parallel, or when the work needs an independent review.
+- Start with the fewest seats that cover the work. Never give two seats the
+  same responsibility. A seat is created once and kept; an idle seat costs
+  nothing.
+
+## Suggested starting seats
+
+Use them, rename them or ignore them: the seat is defined by its
+responsibility, not by its name.
+
+| Seat | Responsibility | Suggested model tier |
 |---|---|---|
-| Lead | Owns the flow: context, spec, plan, splitting the plan into tasks, assigning them, and closing the loop. The only member who changes specs. | Strongest reasoning |
-| Implementer | Builds one task of the plan in one area, with its tests. Several may run in parallel, one per area. | Balanced |
-| Reviewer | Reviews every change before it is done: bugs, security, load, missing tests, and what to cut. Never reviews its own work. | Strongest reasoning |
-| Scout | Mechanical, bounded work: searching code, gathering context, running scans and checks, formatting, docs. | Fast and cheap |
+| `lead` | Owns the flow: context, spec, plan, splitting the plan into tasks, assigning them, closing the loop. The only seat that changes specs. | Strongest reasoning |
+| `builder` | Builds one task of the plan in one area, with its tests. Add one seat per area to run in parallel. | Balanced |
+| `reviewer` | Reviews every change before it is done: bugs, security, load, missing tests, what to cut. Never reviews its own work. | Strongest reasoning |
+| `scout` | Mechanical, bounded work: searching code, gathering context, running scans and checks, formatting, docs. | Fast and cheap |
 
-### Model tiers
+Tiers: **strongest reasoning** is the most capable model the user has
+(mistakes in planning and review are the costliest); **balanced** is a capable
+mid-tier model (building a well-planned task needs skill, not the top tier);
+**fast and cheap** is the smallest model that does the job. Move a seat up a
+tier only when its occupants keep failing at it, and record why in its memory.
 
-- **Strongest reasoning** — the most capable model the user has. Mistakes in
-  planning and review are the most expensive ones, so these roles get it.
-- **Balanced** — a capable mid-tier model. Building a well-planned task needs
-  skill, not the top tier, and implementers run the most tokens.
-- **Fast and cheap** — the smallest model that does the job. Bounded tasks
-  with a clear output do not need deep reasoning.
+## Links and handoffs
 
-Move a role up a tier only when it keeps failing at its tier; record why. Each
-member's file records its exact model, not only the tier.
-
-## Organization and handoffs
-
-- The lead coordinates. Members take work only from the lead and report back
-  to the lead; they do not reassign work among themselves.
+- Links are declared once, in `TEAM.md`, as `from -> to: what is handed
+  over`. Work moves only along declared links. A new flow means a new link, not
+  a workaround.
+- The default is `lead -> builder`, `builder -> reviewer`, `reviewer -> lead`,
+  `scout -> lead`. Other shapes (builder to builder, reviewer to builder) are
+  fine when declared.
 - Every task is handed over with: the spec and plan it serves, the exact
   scope (what to change and what not to touch), the done criteria, and the
   contexts to read first.
 - Every handoff back says: what changed, how it was verified, what was
   skipped or not checked, and any risk. Work without this report is not done.
-- Implementer → reviewer → lead: no change reaches the lead as done without
-  the reviewer's approval. Findings go back to the implementer who owns them.
-- Blocked members stop and escalate to the lead with the concrete blocker and
-  what they need. The lead escalates to the user what only the user can
-  decide.
-- Every member follows the miniverse flow, `ponytail.md`, and the guide of
+- No change reaches the lead as done without the reviewer's approval.
+  Findings go back to the seat that owns the change.
+- A blocked occupant stops and escalates along a link, or to the lead, with the
+  concrete blocker and what it needs. The lead escalates to the user what only
+  the user can decide.
+- Every occupant follows the miniverse flow, `ponytail.md`, and the guide of
   each folder it writes in. Knowledge found while working becomes a context.
+
+## Occupant swap
+
+Changing the occupant (a stronger model, another tool, a fresh session)
+changes only the `occupant` block of `SEAT.md`:
+
+1. The leaving occupant updates the seat's `memory.md` and hands back any open
+   task with the usual report.
+2. The lead edits `occupant` (model, tool, `since`) and refreshes `updated`.
+3. The new occupant reads, in order: `miniverse/AGENTS.md`, `ponytail.md`,
+   its `SEAT.md`, its `memory.md`, the contexts they point to, the plan it is
+   staffed on.
+
+Memory is for what the next occupant needs to continue: state, open risks,
+next step. Lasting knowledge becomes a context and lasting decisions become
+an ADR; `memory.md` is never the only place they live. Keep it short and
+replace stale lines instead of appending.
 
 ## Ponytail in a team
 
-Every member follows `ponytail.md`, the miniverse's own copy of the ponytail
-rules, from its first task to its last. It is part of the miniverse: nothing
-is installed, and the upstream skill or plugin is never added on top of it.
-The lead puts it in every member's instructions, `agents/<member>/AGENTS.md`,
-and the agent tool takes them from there. Each role applies it this way:
+Every occupant follows `ponytail.md`, the miniverse's own copy of the
+ponytail rules, from its first task to its last. Nothing is installed, and the
+upstream skill or plugin is never added on top of it. The lead puts it in
+every `SEAT.md`. The working level belongs to the occupant block, because it
+follows the seat's work:
 
-- **Lead:** works in `ultra` while writing the spec and the plan, cutting
-  scope nobody needs before it reaches an implementer. Runs the codebase
-  audit before planning on a codebase no context describes yet. When closing
-  the loop, records the team's `shortcut:` markers in the work's ADR.
-- **Implementer:** works in `full`. Ends every handoff with what was skipped
-  or not checked and any risk; that is the handoff report's last part.
-- **Reviewer:** runs the review in `ponytail.md` on every change and hands
+- **`lead`:** `ultra` while writing the spec and the plan, cutting scope
+  nobody needs before it reaches a builder. Runs the codebase audit before
+  planning on a codebase no context describes yet. When closing the loop,
+  records the team's `shortcut:` markers in the work's ADR.
+- **`builder`:** `full`. Ends every handoff with what was skipped or not
+  checked and any risk.
+- **`reviewer`:** runs the review in `ponytail.md` on every change and hands
   the numbered findings and the verdict back to the lead. Only
   `Verdict: Ship.` lets a change reach the lead as done.
-- **Scout:** works in `full`; its reports are short and say what was not
-  searched or checked.
-
-The level of each member is recorded in its file.
+- **`scout`:** `full`; reports are short and say what was not searched or
+  checked.
 
 ## Persisting a team
 
-A team is saved in the miniverse as a folder, with the layout Paperclip uses
-for its team packages: one manifest for the team and one instructions file
-per member. The lead creates each member in the agent tool from its file;
-the folder is the source of truth, and the tool's copy follows it.
+Seats are saved in the miniverse as a folder. The AI tool starts occupants
+from it; the folder is the source of truth, and the tool's copy follows it.
 
 ```text
 .local/teams/<team>/
-├── TEAM.md              # the team: purpose, manager, members, handoffs, plans
-└── agents/
-    └── <member>/
-        └── AGENTS.md    # one member: who it is, its model, its instructions
+├── TEAM.md              # purpose, pods, links, culture, plans being executed
+└── seats/
+    └── <seat>/
+        ├── SEAT.md      # the seat: responsibility, pod, occupant, instructions
+        └── memory.md    # what the next occupant inherits
 ```
 
-Names are kebab-case. The lead writes the folder before the team starts and
-keeps it current, refreshing `updated` on every edit. `TEAM.md` lists the
-plans the team is executing. The team folder, like the plans, is local
-(`.local/` is never committed); an entry leaves the list when its loop closes.
+Names are kebab-case. The lead writes the folder before the first plan that
+needs it and keeps it current, refreshing `updated` on every edit. The folder
+is local (`.local/` is never committed). Seats stay when a loop closes; only
+the entry of the finished plan leaves `TEAM.md`.
 
 `TEAM.md`:
 
@@ -103,47 +136,77 @@ plans the team is executing. The team folder, like the plans, is local
 name: <Team Name>
 slug: <team>
 description: What this team delivers, in one line.
-manager: agents/<lead>/AGENTS.md
-includes:
-  - agents/<member>/AGENTS.md
 status: active
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
-plans:
-  - .local/plans/<name>.md
 ---
 
 # <Team Name>
 
-## Members
-| Member | Role | Responsibility |
-|---|---|---|
-| `<lead>` | Lead | <one responsibility> |
+## Culture
+Coordination norms for every seat, in a few lines (optional).
 
-## Handoffs
-Who hands what to whom, in order, and where blockers go.
+## Pods
+| Pod | Seats | Shared guidance |
+|---|---|---|
+| `delivery` | `lead`, `builder`, `reviewer` | <one line> |
+
+## Links
+- `lead -> builder`: task, spec, plan, scope, done criteria
+- `builder -> reviewer`: change and handoff report
+- `reviewer -> lead`: findings and verdict
+
+## Plans
+| Plan | Staffed seats |
+|---|---|
+| `.local/plans/<name>.md` | `lead`, `builder` |
 ```
 
-`agents/<member>/AGENTS.md`:
+`seats/<seat>/SEAT.md`:
 
 ```markdown
 ---
-name: <Member Name>
-slug: <member>
-role: lead | implementer | reviewer | scout
-reportsTo: <lead>
-model: <exact model id>
-ponytail: lite | full | ultra
+name: <Seat Name>
+slug: <seat>
+address: <seat>@<team>
+pod: <pod>
+responsibility: <one responsibility, in one line>
+occupant:
+  model: <exact model id>
+  tool: <agent tool>
+  ponytail: lite | full | ultra
+  since: YYYY-MM-DD
+created: YYYY-MM-DD
+updated: YYYY-MM-DD
 ---
 
-You are the <role> of the <Team Name> team: <its one responsibility>.
+You hold the <seat> seat of the <Team Name> team: <its one responsibility>.
 
 Follow `miniverse/AGENTS.md` and `miniverse/ponytail.md` on every task, at
-the <level> level. Take work only from <lead>, and hand every task back with
-what changed, how it was verified, what was skipped, and any risk.
+the <level> level. Read `memory.md` before working. Take work only along the
+links of `TEAM.md` that end here, and hand every task back along the links
+that start here, with what changed, how it was verified, what was skipped,
+and any risk.
 ```
 
-The frontmatter is what the agent tool needs to create the member; the lead
-has no `reportsTo`. The body is the member's instructions and stays short:
-the flow and `ponytail.md` carry the rest and are never copied into it. Set
-`status: done` when every plan the team executes is done. **English only.**
+`seats/<seat>/memory.md`:
+
+```markdown
+# <Seat Name> memory
+
+Updated: YYYY-MM-DD
+
+## State
+Where the seat's work stands.
+
+## Open risks
+What the next occupant must watch.
+
+## Next
+The first thing to do.
+```
+
+The frontmatter is what the agent tool needs to start the occupant; the body
+stays short, because the flow and `ponytail.md` carry the rest and are never
+copied into it. Set `status: done` on a team that has nothing left to
+staff. **English only.**

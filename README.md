@@ -258,13 +258,22 @@ workspace/
 - Every folder that holds a kind of document has its own `AGENTS.md` with the
   structure and patterns its files follow. Agents read it before creating or
   editing anything there.
-- `.local/teams/AGENTS.md` guides work split across several AI agents: when a
-  team is worth it, one responsibility per role, which model tier each role
-  runs on, how work is handed over, and how each role applies `ponytail.md`.
-  Each team is saved as a folder, `.local/teams/<team>/`: a `TEAM.md` and one
-  `agents/<member>/AGENTS.md` per member, the layout Paperclip uses for teams.
-  SpaceKid ships no agents and never creates or installs them: the guide
-  directs your AI tool, which builds the team folder and creates the agents.
+- `.local/teams/AGENTS.md` guides work split across several AI agents, using
+  **seats**, the model proposed by [OpenRig](https://github.com/mvschwarz/openrig).
+  A seat is a durable position with one responsibility and an address
+  (`builder@core`). Whoever sits in it, the *occupant* (model, tool, working
+  level), can be replaced without redefining the seat. Seats belong to the
+  miniverse, so they outlive plans: a plan only staffs the seats it needs.
+  Seats are grouped in pods and connected by *links* declared once in
+  `TEAM.md` (what is handed over, from whom to whom), so work does not have to
+  pass through a single coordinator. When an occupant leaves, it updates the
+  seat's `memory.md` for the next one. The guide suggests four starting seats
+  (lead, builder, reviewer, scout), sets which model tier each runs on and how
+  each applies `ponytail.md`. A team is saved as `.local/teams/<team>/`:
+  `TEAM.md` plus `seats/<seat>/SEAT.md` and `memory.md`. SpaceKid takes only
+  OpenRig's data model, as files: no daemon, tmux or messaging. It ships no
+  agents and never creates them; the guide directs your AI tool, which builds
+  the folder and starts the occupants.
 - `ponytail.md` is the miniverse's own copy of the
   [ponytail](https://github.com/DietrichGebert/ponytail) rules (MIT), adapted
   to the flow. Every agent follows it on every task, alone or in a team: the

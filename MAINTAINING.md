@@ -85,3 +85,24 @@ never inside the task at hand: read upstream `AGENTS.md` and
 tag, carry real rule changes into both copies keeping the miniverse
 adaptations, and bump the version line. Existing miniverses keep their copy;
 users refresh it by hand.
+
+## OpenRig seats model
+
+`templates/teams_agents.md` adapts the seats model of
+[OpenRig](https://github.com/mvschwarz/openrig) (seat, pod, links,
+continuity); its intro records the release followed. SpaceKid takes the data
+model only, never the runtime. Check upstream when you touch the seats guide,
+or on request. The check only reads the remote:
+
+```sh
+git ls-remote --tags --refs https://github.com/mvschwarz/openrig
+```
+
+Compare the highest `vX.Y.Z` tag with the version in the guide's intro. If
+newer, tell the user and refresh as its own change (own branch and PR), never
+inside another task: read upstream `README.md` ("Key Concepts") and
+`docs/reference/rig-spec.md` at the new tag, diff the concepts against the
+recorded tag (`CHANGELOG.md` lists changes), carry over only changes to the
+data model (seat, pod, edge, continuity, culture), and bump the version in the
+guide. Also update the `openrig-seats` context if the miniverse has it.
+Existing miniverses keep their copy until `spacekid init` replaces the guide.
