@@ -232,6 +232,9 @@ before installing. It writes the team's topology to `rig.yaml` and never
 starts the rig: `spacekid rig` does, when you run it. SpaceKid itself installs nothing and only hands the
 prompt to the agent.
 
+Once the team exists, [Running your team with OpenRig](docs/openrig.md) shows how
+to start, stop, resume and switch teams and projects.
+
 `scan` and `sync` also take `--path PATH` to work on another folder. A
 mistyped command says which commands exist and how to get help.
 
