@@ -16,6 +16,8 @@ func TestMain(m *testing.M) {
 	stdoutIsTTY = func() bool { return false }
 	stdinIsTTY = func() bool { return false }
 	claudeInstalled = func() bool { return false }
+	rigInstalled = func() bool { return false }
+	daemonProbe = func() daemonState { return daemonStopped }
 	rigStatus = func() (string, []string) { return "", []string{"not ready"} }
 	os.Unsetenv("NO_COLOR")
 	os.Exit(m.Run())
@@ -121,4 +123,14 @@ func onTerminal(t *testing.T, script string, env ...string) string {
 	cmd.Env = append(append(gitEnv(), "TERM=xterm-256color"), env...)
 	out, _ := cmd.CombinedOutput()
 	return string(out)
+}
+
+// setDaemon makes the daemon look up or stopped for the rest of the test.
+func setDaemon(t *testing.T, up bool) {
+	t.Helper()
+	state := daemonStopped
+	if up {
+		state = daemonUp
+	}
+	set(t, &daemonProbe, func() daemonState { return state })
 }
