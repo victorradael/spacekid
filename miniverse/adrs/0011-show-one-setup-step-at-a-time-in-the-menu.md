@@ -18,8 +18,11 @@ together hid which one comes next.
   - Team configured but tmux missing, Claude present: "Finish setting up OpenRig with Claude".
   - Team, `rig` and tmux ready, daemon not up: "Start the OpenRig daemon
     (rig daemon start)", which runs `rig daemon start`.
-  - Team ready and daemon up: "Start the rig (OpenRig)". The rig starts only
-    with the daemon up, as the person required.
+  - Team ready, daemon up, rig not running: "Start the rig (OpenRig)".
+  - Team ready, daemon up, rig running: "Stop the team (rig down)". No setup
+    entry is shown any more.
+  - Team ready, daemon up, but `rig ps` cannot be read: neither start nor stop,
+    only "Could not read the state of the rig. Check with: rig ps".
   - Any step that needs Claude is omitted without it; the menu then shows a
     short line saying what is missing (Claude, or what `rig` lacks) instead of
     a dead end.
@@ -41,8 +44,20 @@ together hid which one comes next.
 - Supersedes the "probe the daemon" rejection of ADR 0009: readiness now
   includes the daemon.
 
+- Once the team is set up (the last two rows above, and the start row), a block
+  tops the menu: "Everything is configured ..." with one line per real check,
+  and a line is left out when its check returns nothing:
+  Claude Code (`claude --version`), OpenRig (`rig --version`), Daemon (the port
+  in `rig daemon status`), Team (`name:` of the team's `rig.yaml`, and its path),
+  Rig (`rig ps --json`: status, running of total seats, uptime).
+- "Stop the team" asks "This shuts the team down; confirm? [y/N]" and runs
+  `rig down <name>` only on y or yes; anything else, or end of input, stops
+  nothing. `rig down` ends every agent's session, so it is never run unasked.
+
 ## Consequences
-- The menu, `--help` and an unknown command all run `rig daemon status`.
+- The menu, `--help` and an unknown command all run `rig daemon status`; the
+  configured menu also runs `rig ps --json`, `claude --version`, `rig --version`
+  and `rig daemon status` again for the port.
 - The stopped output was read with `OPENRIG_URL` and `OPENRIG_HOME` pointed
   away from the live daemon, which was never touched.
 - `rig.go`, daemon detection: shortcut: it reads the first line of

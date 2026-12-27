@@ -81,32 +81,63 @@ func realDaemonProbe() daemonState {
 }
 
 // nextStep is the one setup step the menu offers. Each step needs the one
-// before it: Claude, OpenRig, the team, the daemon, the start. Only the first
-// unmet step is shown. Creating the team is an agent prompt and needs no
-// daemon; only starting the rig does. When no step can be offered, hint says
-// what is missing instead.
-func nextStep() (label, action, hint string) {
+// before it: Claude, OpenRig, the team, the daemon, the start, and once the rig
+// runs, stopping it. Only the first unmet step is shown, and once everything is
+// set up no configuration step is shown at all. Creating the team is an agent
+// prompt and needs no daemon; only starting the rig does. When no step can be
+// offered, hint says what is missing instead. head is the block shown above the
+// menu when the team is set up.
+func nextStep() (label, action, hint string, head []string) {
 	claude := claudeInstalled()
 	if !rigInstalled() {
 		if claude {
-			return "Install and configure OpenRig with Claude", "openrig", ""
+			return "Install and configure OpenRig with Claude", "openrig", "", nil
 		}
-		return "", "", "Setting up OpenRig needs Claude Code (the claude command), which is not installed."
+		return "", "", "Setting up OpenRig needs Claude Code (the claude command), which is not installed.", nil
 	}
 	spec, missing := rigStatus()
 	switch {
 	case len(missing) == 0 && !daemonRunning():
-		return "Start the OpenRig daemon (rig daemon start)", "daemon", ""
+		return "Start the OpenRig daemon (rig daemon start)", "daemon", "", nil
 	case len(missing) == 0:
-		return "Start the rig (OpenRig)", "rig", ""
+		name := rigName(spec)
+		facts, err := rigPs(name)
+		switch {
+		case name == "" || err != nil:
+			return "", "", "Could not read the state of the rig. Check with: rig ps", nil
+		case facts.found && facts.status == "running":
+			return "Stop the team (rig down)", "down", "", configuredBlock("Everything is configured and the rig is running", spec, name, facts)
+		}
+		return "Start the rig (OpenRig)", "rig", "", configuredBlock("Everything is configured; the rig is not running", spec, name, facts)
 	case !claude && spec == "":
-		return "", "", "Creating the team needs Claude Code (the claude command), which is not installed."
+		return "", "", "Creating the team needs Claude Code (the claude command), which is not installed.", nil
 	case !claude:
-		return "", "", "To start the rig: " + strings.Join(missing, "; ") + "."
+		return "", "", "To start the rig: " + strings.Join(missing, "; ") + ".", nil
 	case spec == "":
-		return "Create the team with Claude", "openrig", ""
+		return "Create the team with Claude", "openrig", "", nil
 	}
-	return "Finish setting up OpenRig with Claude", "openrig", ""
+	return "Finish setting up OpenRig with Claude", "openrig", "", nil
+}
+
+// down stops the team's rig after an explicit yes; anything else, or no answer, stops nothing.
+func (c *cli) down(read func(prompt string) (string, error)) int {
+	spec, missing := rigStatus()
+	name := rigName(spec)
+	if len(missing) > 0 || name == "" {
+		fmt.Fprintln(c.stderr, "spacekid: down: no configured team to stop.")
+		return 1
+	}
+	c.println("This stops every agent in the rig '" + name + "': their sessions end and work in progress stops with them.")
+	line, err := read("This shuts the team down; confirm? [y/N] ")
+	if answer := strings.ToLower(strings.TrimSpace(line)); err != nil || (answer != "y" && answer != "yes") {
+		c.println("Nothing was stopped.")
+		return 0
+	}
+	path, err := exec.LookPath("rig")
+	if err != nil {
+		return c.fail(err)
+	}
+	return c.handOver(path, "down", name)
 }
 
 // daemon starts the OpenRig daemon; it runs nothing else.
