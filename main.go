@@ -369,6 +369,8 @@ func (c *cli) menu() int {
 		return c.rig()
 	case "daemon":
 		return c.daemon()
+	case "down":
+		return c.down(read)
 	case "update":
 		return c.update()
 	case "uninstall":

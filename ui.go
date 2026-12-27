@@ -36,22 +36,28 @@ var statusStyles = map[string]statusStyle{
 	"skipped":  {"•", 244, "skipped (already exists)"},
 }
 
+// menuView is what one drawing of the menu shows and accepts.
+type menuView struct {
+	items [][3]string // number, label, action
+	hint  string      // what is missing when no setup step can be offered
+	head  []string    // block above the menu, once the team is set up
+}
+
 // menuItems lists the menu, numbered by position. The OpenRig setup shows as
-// one entry at a time, the next step only (see nextStep); hint says what is
-// missing when none can be offered.
-func menuItems() (numbered [][3]string, hint string) {
+// one entry at a time, the next step only (see nextStep).
+func menuItems() menuView {
 	items := [][2]string{{"Create a miniverse here", "init"}, {"Refresh the catalog (scan)", "scan"}, {"Update the repositories (sync)", "sync"}}
-	label, action, hint := nextStep()
+	label, action, hint, head := nextStep()
 	if action != "" {
 		items = append(items, [2]string{label, action})
 	}
 	items = append(items, [2]string{"Update SpaceKid", "update"}, [2]string{"Uninstall SpaceKid", "uninstall"},
 		[2]string{"About SpaceKid", "about"}, [2]string{"Quit", "quit"})
-	numbered = make([][3]string, len(items))
+	v := menuView{hint: hint, head: head, items: make([][3]string, len(items))}
 	for i, it := range items {
-		numbered[i] = [3]string{strconv.Itoa(i + 1), it[0], it[1]}
+		v.items[i] = [3]string{strconv.Itoa(i + 1), it[0], it[1]}
 	}
-	return numbered, hint
+	return v
 }
 
 // Swapped by tests.
@@ -122,13 +128,17 @@ func statusLine(status, relPath string) string {
 func renderMenu() string { return drawMenu(menuItems()) }
 
 // drawMenu draws a menu already computed, so what is shown is what can be chosen.
-func drawMenu(items [][3]string, hint string) string {
-	rows := []string{paint("What would you like to do?", 255, true, false)}
-	for _, item := range items {
+func drawMenu(v menuView) string {
+	rows := append([]string{}, v.head...)
+	if len(rows) > 0 {
+		rows = append(rows, "")
+	}
+	rows = append(rows, paint("What would you like to do?", 255, true, false))
+	for _, item := range v.items {
 		rows = append(rows, "  "+paint(item[0], 213, true, false)+") "+item[1])
 	}
-	if hint != "" {
-		rows = append(rows, paint("  "+hint, 245, false, true))
+	if v.hint != "" {
+		rows = append(rows, paint("  "+v.hint, 245, false, true))
 	}
 	return strings.Join(rows, "\n")
 }
@@ -136,8 +146,9 @@ func drawMenu(items [][3]string, hint string) string {
 // chooseFromMenu shows the menu until a valid choice is made; it returns the
 // action key. read returns an error at end of input, which counts as quit.
 func chooseFromMenu(read func(prompt string) (string, error), write func(string)) string {
-	items, hint := menuItems()
-	write(drawMenu(items, hint))
+	view := menuItems()
+	items := view.items
+	write(drawMenu(view))
 	for {
 		line, err := read(paint("> ", 213, true, false))
 		if err != nil {

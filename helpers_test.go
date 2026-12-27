@@ -16,6 +16,10 @@ func TestMain(m *testing.M) {
 	stdoutIsTTY = func() bool { return false }
 	stdinIsTTY = func() bool { return false }
 	claudeInstalled = func() bool { return false }
+	rigName = func(string) string { return "t" }
+	rigPs = func(string) (rigFacts, error) { return rigFacts{}, nil }
+	daemonPort = func() string { return "" }
+	toolVersion = func(string) string { return "" }
 	rigInstalled = func() bool { return false }
 	daemonProbe = func() daemonState { return daemonStopped }
 	rigStatus = func() (string, []string) { return "", []string{"not ready"} }

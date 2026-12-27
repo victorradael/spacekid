@@ -328,3 +328,143 @@ func TestRigRefusesWhenTheDaemonIsUnconfirmed(t *testing.T) {
 	contains(t, menu, "rig daemon start")
 	lacks(t, menu, "Start the rig")
 }
+
+// running makes the team configured, the daemon up and the rig started, with a fake `rig` recording its arguments.
+func running(t *testing.T) string {
+	t.Helper()
+	record := ready(t)
+	set(t, &claudeInstalled, func() bool { return true })
+	set(t, &rigPs, func(string) (rigFacts, error) {
+		return rigFacts{found: true, status: "running", running: 4, nodes: 4, uptime: "2h 9m"}, nil
+	})
+	set(t, &toolVersion, func(tool string) string {
+		return map[string]string{"claude": "2.1.358 (Claude Code)", "rig": "0.7.32 (1b01bc72)"}[tool]
+	})
+	set(t, &daemonPort, func() string { return "7433" })
+	return record
+}
+
+func TestEverythingConfiguredShowsOnlyTheStop(t *testing.T) {
+	running(t)
+	menu := renderMenu()
+	contains(t, menu, "Everything is configured and the rig is running", "Claude Code", "2.1.358 (Claude Code)",
+		"0.7.32 (1b01bc72)", "running on port 7433", "t (miniverse/.local/teams/t/rig.yaml)", "running, 4 of 4 seats running, up 2h 9m",
+		"4) Stop the team (rig down)")
+	lacks(t, menu, "Install and configure", "Create the team", "Finish setting up", "rig daemon start", "Start the rig")
+}
+
+func TestConfiguredButNotStartedOffersTheStart(t *testing.T) {
+	running(t)
+	for name, facts := range map[string]rigFacts{"absent": {}, "recoverable": {found: true, status: "stopped", nodes: 6}} {
+		set(t, &rigPs, func(string) (rigFacts, error) { return facts, nil })
+		menu := renderMenu()
+		contains(t, menu, "Everything is configured; the rig is not running", "4) Start the rig (OpenRig)", "2.1.358")
+		lacks(t, menu, "Stop the team", "Install and configure", "Create the team", "rig daemon start")
+		if name == "absent" {
+			contains(t, menu, "not started")
+		}
+	}
+}
+
+func TestUnreadableRigStateOffersNeitherStartNorStop(t *testing.T) {
+	running(t)
+	set(t, &rigPs, func(string) (rigFacts, error) { return rigFacts{}, os.ErrDeadlineExceeded })
+	menu := renderMenu()
+	contains(t, menu, "Could not read the state of the rig. Check with: rig ps")
+	lacks(t, menu, "Stop the team", "Start the rig", "✔")
+}
+
+func TestConfiguredBlockLeavesOutWhatItCouldNotRead(t *testing.T) {
+	running(t)
+	set(t, &toolVersion, func(string) string { return "" })
+	set(t, &daemonPort, func() string { return "" })
+	menu := renderMenu()
+	lacks(t, menu, "2.1.358", "0.7.32", "port")
+	contains(t, menu, "Daemon")
+}
+
+func TestNoBlockBeforeEverythingIsConfigured(t *testing.T) {
+	running(t)
+	setDaemon(t, false)
+	lacks(t, renderMenu(), "✔", "Stop the team")
+	setDaemon(t, true)
+	set(t, &rigStatus, func() (string, []string) { return "", []string{"no configured team"} })
+	lacks(t, renderMenu(), "✔", "Stop the team")
+}
+
+func TestDownAsksAndStopsNothingWithoutAYes(t *testing.T) {
+	record := running(t)
+	tty(t)
+	set(t, &stdinIsTTY, func() bool { return true })
+	for _, answers := range []string{"4\n", "4\nn\n", "4\n\n", "4\nmaybe\n"} {
+		code, out, _ := runCLI(t, answers)
+		if code != 0 {
+			t.Errorf("%q: exit %d", answers, code)
+		}
+		contains(t, out, "confirm? [y/N]", "Nothing was stopped")
+		if _, err := os.Stat(record); err == nil {
+			t.Fatalf("%q: rig ran", answers)
+		}
+	}
+}
+
+func TestDownRunsRigDownAfterYes(t *testing.T) {
+	record := running(t)
+	tty(t)
+	set(t, &stdinIsTTY, func() bool { return true })
+	for _, yes := range []string{"y", "YES"} {
+		os.Remove(record)
+		if code, _, errOut := runCLI(t, "4\n"+yes+"\n"); code != 0 {
+			t.Fatalf("exit %d: %s", code, errOut)
+		}
+		if got := strings.TrimSpace(read(t, record)); got != "down t" {
+			t.Errorf("rig got %q", got)
+		}
+	}
+}
+
+func TestRealChecksReadWhatRigAndClaudePrint(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "rig"), `#!/bin/sh
+case "$1" in
+--version) echo "0.7.32 (abc)";;
+daemon) echo "Daemon running on port 7433"; echo "  more";;
+ps) echo '[{"name":"kernel","status":"running","nodeCount":4,"runningCount":4,"uptime":"2h"},{"name":"t","status":"running","nodeCount":3,"runningCount":2,"uptime":null},{"name":"web","status":"stopped","nodeCount":6,"runningCount":0,"uptime":null}]';;
+esac
+`)
+	if err := os.Chmod(filepath.Join(dir, "rig"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if got := realToolVersion("rig"); got != "0.7.32 (abc)" {
+		t.Errorf("version %q", got)
+	}
+	if got := realDaemonPort(); got != "7433" {
+		t.Errorf("port %q", got)
+	}
+	f, err := realRigPs("t")
+	if err != nil || !f.found || f.status != "running" || f.running != 2 || f.nodes != 3 || f.uptime != "" {
+		t.Errorf("facts %+v, err %v", f, err)
+	}
+	if f, err = realRigPs("nope"); err != nil || f.found {
+		t.Errorf("absent rig: %+v, %v", f, err)
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, err = realRigPs("t"); err == nil {
+		t.Error("no rig, no error")
+	}
+	if realToolVersion("claude") != "" || realDaemonPort() != "" {
+		t.Error("values from nowhere")
+	}
+}
+
+func TestRigNameIsReadFromTheSpec(t *testing.T) {
+	spec := filepath.Join(t.TempDir(), "rig.yaml")
+	write(t, spec, "# c\nversion: \"0.2\"\nname: spacekid\nsummary: x\n  name: nested\n")
+	if got := realRigName(spec); got != "spacekid" {
+		t.Errorf("name %q", got)
+	}
+	if realRigName(filepath.Join(t.TempDir(), "none.yaml")) != "" {
+		t.Error("name from a missing file")
+	}
+}
