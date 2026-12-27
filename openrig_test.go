@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeClaude puts a `claude` on PATH that records its first argument and exits with status.
@@ -67,11 +68,11 @@ func TestOpenRigWithoutClaudeStartsNothing(t *testing.T) {
 
 func TestMenuListsOpenRigOnlyWithClaude(t *testing.T) {
 	without := renderMenu()
-	lacks(t, without, "OpenRig")
+	lacks(t, without, "Install and configure")
 
 	set(t, &claudeInstalled, func() bool { return true })
 	with := renderMenu()
-	contains(t, with, "4) Configure OpenRig with Claude", "7) About SpaceKid", "8) Quit")
+	contains(t, with, "4) Install and configure OpenRig with Claude", "7) About SpaceKid", "8) Quit")
 	if got := chooseFromMenu(func(string) (string, error) { return "4", nil }, func(string) {}); got != "openrig" {
 		t.Errorf("choice = %s", got)
 	}
@@ -90,6 +91,8 @@ func ready(t *testing.T) string {
 		t.Fatal(err)
 	}
 	set(t, &rigStatus, func() (string, []string) { return "miniverse/.local/teams/t/rig.yaml", nil })
+	set(t, &rigInstalled, func() bool { return true })
+	setDaemon(t, true)
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	return record
 }
@@ -143,4 +146,185 @@ func TestRigStatusNeedsToolsAndAConfiguredTeam(t *testing.T) {
 	if spec, missing := rigStatus(); len(missing) != 2 || !strings.HasSuffix(spec, "t/rig.yaml") {
 		t.Errorf("spec %q, missing %v", spec, missing)
 	}
+}
+
+// TestMenuShowsOnlyTheNextSetupStep walks the setup chain: Claude, OpenRig, the
+// daemon, the team, the start. Exactly one step shows, never two together.
+func TestMenuShowsOnlyTheNextSetupStep(t *testing.T) {
+	steps := []string{"Install and configure OpenRig", "rig daemon start", "Create the team", "Finish setting up", "Start the rig"}
+	cases := []struct {
+		name                  string
+		claude, rigIn, daemon bool
+		spec                  string
+		missing               []string
+		want                  string // "" = no setup step
+	}{
+		{"nothing installed", false, false, false, "", []string{"x"}, ""},
+		{"claude only", true, false, false, "", []string{"x"}, "Install and configure OpenRig"},
+		{"openrig, no team, daemon stopped", true, true, false, "", []string{"no configured team"}, "Create the team"},
+		{"openrig, no team, daemon up", true, true, true, "", []string{"no configured team"}, "Create the team"},
+		{"openrig, no team, no claude", false, true, true, "", []string{"no configured team"}, ""},
+		{"team ready but tmux missing", true, true, false, "t/rig.yaml", []string{"tmux is not installed"}, "Finish setting up"},
+		{"team ready, no tmux, no claude", false, true, true, "t/rig.yaml", []string{"tmux is not installed"}, ""},
+		{"team ready, daemon stopped", true, true, false, "t/rig.yaml", nil, "rig daemon start"},
+		{"team ready, daemon stopped, no claude", false, true, false, "t/rig.yaml", nil, "rig daemon start"},
+		{"team ready, daemon up", true, true, true, "t/rig.yaml", nil, "Start the rig"},
+		{"team ready, daemon up, no claude", false, true, true, "t/rig.yaml", nil, "Start the rig"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			set(t, &claudeInstalled, func() bool { return c.claude })
+			set(t, &rigInstalled, func() bool { return c.rigIn })
+			setDaemon(t, c.daemon)
+			set(t, &rigStatus, func() (string, []string) { return c.spec, c.missing })
+			menu := renderMenu()
+			shown := 0
+			for _, s := range steps {
+				if strings.Contains(menu, s) {
+					shown++
+				}
+			}
+			if c.want == "" {
+				if shown != 0 {
+					t.Errorf("a setup step showed:\n%s", menu)
+				}
+				return
+			}
+			if shown != 1 || !strings.Contains(menu, c.want) {
+				t.Errorf("want only %q, got:\n%s", c.want, menu)
+			}
+		})
+	}
+}
+
+func TestDaemonStepRunsRigDaemonStart(t *testing.T) {
+	record := ready(t)
+	setDaemon(t, false)
+	tty(t)
+	set(t, &stdinIsTTY, func() bool { return true })
+	if code, _, errOut := runCLI(t, "4\n"); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	if got := strings.TrimSpace(read(t, record)); got != "daemon start" {
+		t.Errorf("rig got %q", got)
+	}
+}
+
+func TestDaemonProbeReadsRigDaemonStatus(t *testing.T) {
+	status := func(t *testing.T, script string) daemonState {
+		dir := t.TempDir()
+		write(t, filepath.Join(dir, "rig"), "#!/bin/sh\n"+script)
+		if err := os.Chmod(filepath.Join(dir, "rig"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", dir)
+		return realDaemonProbe()
+	}
+	cases := []struct {
+		name, script string
+		want         daemonState
+	}{
+		{"running", "echo 'Daemon running on port 7433'\necho '  Bind plan'\n", daemonUp},
+		{"running on stderr", "echo 'Daemon running on port 1' >&2\n", daemonUp},
+		// What `rig daemon status` really prints, with exit 0, when the daemon is stopped.
+		{"stopped", "echo 'Daemon stopped'\n", daemonStopped},
+		{"unhealthy", "echo 'Daemon running on port 1 (pid 1) — process present but UNHEALTHY: healthz failed'\n", daemonUnconfirmed},
+		{"unknown wording", "echo 'Daemon starting: launch reserved'\n", daemonUnconfirmed},
+		{"running line with a failing exit", "echo 'Daemon running on port 1'\nexit 1\n", daemonUnconfirmed},
+	}
+	for _, c := range cases {
+		if got := status(t, c.script); got != c.want {
+			t.Errorf("%s: state %d, want %d", c.name, got, c.want)
+		}
+	}
+	t.Setenv("PATH", t.TempDir())
+	if realDaemonProbe() != daemonUnconfirmed {
+		t.Error("confirmed without rig")
+	}
+}
+
+func TestRigRefusesToStartWithoutTheDaemon(t *testing.T) {
+	record := ready(t)
+	setDaemon(t, false)
+	code, out, errOut := runCLI(t, "", "rig")
+	if code != 1 || out != "" {
+		t.Errorf("exit %d, output %q", code, out)
+	}
+	contains(t, errOut, "Start the daemon first: rig daemon start")
+	if _, err := os.Stat(record); err == nil {
+		t.Error("rig up ran without the daemon")
+	}
+	// The command is listed only where it can run, daemon included.
+	lacks(t, mainHelp(), "  rig ")
+	_, _, errOut = runCLI(t, "", "bogus")
+	lacks(t, errOut, ", rig,")
+}
+
+func TestMenuNamesWhatIsMissingWhenNoStepFits(t *testing.T) {
+	set(t, &rigInstalled, func() bool { return true })
+	setDaemon(t, true)
+	set(t, &rigStatus, func() (string, []string) { return "t/rig.yaml", []string{"tmux is not installed"} })
+	contains(t, renderMenu(), "tmux is not installed")
+	set(t, &rigStatus, func() (string, []string) { return "", []string{"no configured team"} })
+	contains(t, renderMenu(), "Creating the team needs Claude Code")
+	set(t, &rigInstalled, func() bool { return false })
+	contains(t, renderMenu(), "needs Claude Code")
+}
+
+func TestMenuChecksTheDaemonOnce(t *testing.T) {
+	set(t, &rigInstalled, func() bool { return true })
+	set(t, &rigStatus, func() (string, []string) { return "t/rig.yaml", nil })
+	calls := 0
+	set(t, &daemonProbe, func() daemonState { calls++; return daemonUp })
+	chooseFromMenu(func(string) (string, error) { return "4", nil }, func(string) {})
+	if calls != 1 {
+		t.Errorf("daemon asked %d times", calls)
+	}
+}
+
+func TestSlowRigIsUnconfirmedNotRunning(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "rig"), "#!/bin/sh\nexec sleep 5\n")
+	if err := os.Chmod(filepath.Join(dir, "rig"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	set(t, &daemonTimeout, 100*time.Millisecond)
+	if realDaemonProbe() != daemonUnconfirmed {
+		t.Error("an unanswered status was trusted")
+	}
+}
+
+func TestTimeoutHoldsEvenIfAChildKeepsThePipe(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "rig"), "#!/bin/sh\nsleep 4 &\nexec sleep 4\n")
+	if err := os.Chmod(filepath.Join(dir, "rig"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	set(t, &daemonTimeout, 100*time.Millisecond)
+	start := time.Now()
+	if realDaemonProbe() != daemonUnconfirmed {
+		t.Error("an unanswered status was trusted")
+	}
+	if took := time.Since(start); took > 3*time.Second {
+		t.Errorf("waited %v for a child holding the pipe", took)
+	}
+}
+
+func TestRigRefusesWhenTheDaemonIsUnconfirmed(t *testing.T) {
+	record := ready(t)
+	set(t, &daemonProbe, func() daemonState { return daemonUnconfirmed })
+	code, out, errOut := runCLI(t, "", "rig")
+	if code != 1 || out != "" {
+		t.Errorf("exit %d, output %q", code, out)
+	}
+	contains(t, errOut, "Could not confirm the daemon is running. Check with: rig daemon status")
+	if _, err := os.Stat(record); err == nil {
+		t.Error("rig up ran with the daemon unconfirmed")
+	}
+	// The menu offers the daemon step, never the start.
+	menu := renderMenu()
+	contains(t, menu, "rig daemon start")
+	lacks(t, menu, "Start the rig")
 }

@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // rigStatus returns the rig spec to start and what is missing before it can
@@ -14,7 +16,7 @@ import (
 var rigStatus = realRigStatus
 
 func realRigStatus() (spec string, missing []string) {
-	if _, err := exec.LookPath("rig"); err != nil {
+	if !rigInstalled() {
 		missing = append(missing, "OpenRig (the rig command) is not installed")
 	}
 	if _, err := exec.LookPath("tmux"); err != nil {
@@ -34,7 +36,90 @@ func realRigStatus() (spec string, missing []string) {
 	return spec, missing
 }
 
-func rigReady() bool { _, missing := rigStatus(); return len(missing) == 0 }
+// rigInstalled says whether the rig command is on the PATH; swapped by tests.
+var rigInstalled = func() bool { _, err := exec.LookPath("rig"); return err == nil }
+
+// daemonTimeout bounds `rig daemon status`; swapped by tests.
+var daemonTimeout = 10 * time.Second
+
+type daemonState int
+
+const (
+	daemonUnconfirmed daemonState = iota // no answer, or one that is not understood
+	daemonStopped
+	daemonUp
+)
+
+// daemonProbe asks OpenRig about its daemon; swapped by tests.
+var daemonProbe = realDaemonProbe
+
+func daemonRunning() bool { return daemonProbe() == daemonUp }
+
+// shortcut: reads the first line of `rig daemon status` (stdout and stderr), because it has no machine-readable form. Only "Daemon running" counts as up and only "Daemon stopped" as stopped; no answer in time or any other wording is unconfirmed, and unconfirmed never starts the rig, since `rig up` would start the daemon and its kernel. upgrade: use a JSON status or the daemon's health endpoint when rig offers one, or if the wording changes.
+func realDaemonProbe() daemonState {
+	path, err := exec.LookPath("rig")
+	if err != nil {
+		return daemonUnconfirmed
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), daemonTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, path, "daemon", "status")
+	cmd.WaitDelay = time.Second // a child holding the pipe must not outlast the timeout
+	out, err := cmd.CombinedOutput()
+	if ctx.Err() != nil || err != nil {
+		return daemonUnconfirmed
+	}
+	// Stopped prints "Daemon stopped" and exits 0, so the text decides.
+	line, _, _ := strings.Cut(string(out), "\n")
+	switch {
+	case strings.HasPrefix(line, "Daemon running") && !strings.Contains(line, "UNHEALTHY"):
+		return daemonUp
+	case strings.HasPrefix(line, "Daemon stopped"):
+		return daemonStopped
+	}
+	return daemonUnconfirmed
+}
+
+// nextStep is the one setup step the menu offers. Each step needs the one
+// before it: Claude, OpenRig, the team, the daemon, the start. Only the first
+// unmet step is shown. Creating the team is an agent prompt and needs no
+// daemon; only starting the rig does. When no step can be offered, hint says
+// what is missing instead.
+func nextStep() (label, action, hint string) {
+	claude := claudeInstalled()
+	if !rigInstalled() {
+		if claude {
+			return "Install and configure OpenRig with Claude", "openrig", ""
+		}
+		return "", "", "Setting up OpenRig needs Claude Code (the claude command), which is not installed."
+	}
+	spec, missing := rigStatus()
+	switch {
+	case len(missing) == 0 && !daemonRunning():
+		return "Start the OpenRig daemon (rig daemon start)", "daemon", ""
+	case len(missing) == 0:
+		return "Start the rig (OpenRig)", "rig", ""
+	case !claude && spec == "":
+		return "", "", "Creating the team needs Claude Code (the claude command), which is not installed."
+	case !claude:
+		return "", "", "To start the rig: " + strings.Join(missing, "; ") + "."
+	case spec == "":
+		return "Create the team with Claude", "openrig", ""
+	}
+	return "Finish setting up OpenRig with Claude", "openrig", ""
+}
+
+// daemon starts the OpenRig daemon; it runs nothing else.
+func (c *cli) daemon() int {
+	path, err := exec.LookPath("rig")
+	if err != nil {
+		return c.fail(err)
+	}
+	return c.handOver(path, "daemon", "start")
+}
+
+// rigReady says the rig can start: the tools and the team are there and the daemon is up.
+func rigReady() bool { _, missing := rigStatus(); return len(missing) == 0 && daemonRunning() }
 
 // rig starts the miniverse's team with OpenRig. It runs nothing else and installs nothing.
 func (c *cli) rig() int {
@@ -44,6 +129,14 @@ func (c *cli) rig() int {
 			fmt.Fprintf(c.stderr, "spacekid: rig: %s.\n", m)
 		}
 		fmt.Fprintln(c.stderr, "Run `spacekid openrig` to set up what is missing with your agent.")
+		return 1
+	}
+	switch daemonProbe() {
+	case daemonStopped:
+		fmt.Fprintln(c.stderr, "spacekid: rig: Start the daemon first: rig daemon start")
+		return 1
+	case daemonUnconfirmed:
+		fmt.Fprintln(c.stderr, "spacekid: rig: Could not confirm the daemon is running. Check with: rig daemon status")
 		return 1
 	}
 	abs, err := filepath.Abs(spec)

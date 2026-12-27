@@ -367,6 +367,8 @@ func (c *cli) menu() int {
 		return c.openrig()
 	case "rig":
 		return c.rig()
+	case "daemon":
+		return c.daemon()
 	case "update":
 		return c.update()
 	case "uninstall":

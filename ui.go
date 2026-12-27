@@ -36,24 +36,22 @@ var statusStyles = map[string]statusStyle{
 	"skipped":  {"•", 244, "skipped (already exists)"},
 }
 
-// menuItems lists the menu, numbered by position. Configuring OpenRig needs
-// Claude Code, so it is listed only where Claude is installed; starting the
-// rig is listed only when it can run.
-func menuItems() [][3]string {
+// menuItems lists the menu, numbered by position. The OpenRig setup shows as
+// one entry at a time, the next step only (see nextStep); hint says what is
+// missing when none can be offered.
+func menuItems() (numbered [][3]string, hint string) {
 	items := [][2]string{{"Create a miniverse here", "init"}, {"Refresh the catalog (scan)", "scan"}, {"Update the repositories (sync)", "sync"}}
-	if claudeInstalled() {
-		items = append(items, [2]string{"Configure OpenRig with Claude", "openrig"})
-	}
-	if rigReady() {
-		items = append(items, [2]string{"Start the rig (OpenRig)", "rig"})
+	label, action, hint := nextStep()
+	if action != "" {
+		items = append(items, [2]string{label, action})
 	}
 	items = append(items, [2]string{"Update SpaceKid", "update"}, [2]string{"Uninstall SpaceKid", "uninstall"},
 		[2]string{"About SpaceKid", "about"}, [2]string{"Quit", "quit"})
-	numbered := make([][3]string, len(items))
+	numbered = make([][3]string, len(items))
 	for i, it := range items {
 		numbered[i] = [3]string{strconv.Itoa(i + 1), it[0], it[1]}
 	}
-	return numbered
+	return numbered, hint
 }
 
 // Swapped by tests.
@@ -121,10 +119,16 @@ func statusLine(status, relPath string) string {
 	return paint(s.icon, s.color, true, false) + " " + paint(s.text, s.color, false, false) + " " + relPath
 }
 
-func renderMenu() string {
+func renderMenu() string { return drawMenu(menuItems()) }
+
+// drawMenu draws a menu already computed, so what is shown is what can be chosen.
+func drawMenu(items [][3]string, hint string) string {
 	rows := []string{paint("What would you like to do?", 255, true, false)}
-	for _, item := range menuItems() {
+	for _, item := range items {
 		rows = append(rows, "  "+paint(item[0], 213, true, false)+") "+item[1])
+	}
+	if hint != "" {
+		rows = append(rows, paint("  "+hint, 245, false, true))
 	}
 	return strings.Join(rows, "\n")
 }
@@ -132,8 +136,8 @@ func renderMenu() string {
 // chooseFromMenu shows the menu until a valid choice is made; it returns the
 // action key. read returns an error at end of input, which counts as quit.
 func chooseFromMenu(read func(prompt string) (string, error), write func(string)) string {
-	write(renderMenu())
-	items := menuItems()
+	items, hint := menuItems()
+	write(drawMenu(items, hint))
 	for {
 		line, err := read(paint("> ", 213, true, false))
 		if err != nil {
